@@ -37,6 +37,7 @@ pub struct BrowserSession {
     pub target_id: String,
     pub cdp_session_id: String,
     pub transport: Arc<CdpTransport>,
+    pub headed: bool,
     pub last_used: Instant,
     _guard_task: tokio::task::JoinHandle<()>,
 }
@@ -342,6 +343,7 @@ fn format_dom_payload(payload: &DomExtractPayload, mode: BrowseMode) -> String {
 pub struct BrowserManager {
     ssrf: Arc<SsrfGuard>,
     scope: Arc<ScopeGate>,
+    headed: bool,
     state: Mutex<BrowserManagerState>,
 }
 
@@ -354,9 +356,15 @@ struct BrowserManagerState {
 impl BrowserManager {
     #[must_use]
     pub fn new(ssrf: Arc<SsrfGuard>, scope: Arc<ScopeGate>) -> Self {
+        Self::new_with_mode(ssrf, scope, false)
+    }
+
+    #[must_use]
+    pub fn new_with_mode(ssrf: Arc<SsrfGuard>, scope: Arc<ScopeGate>, headed: bool) -> Self {
         Self {
             ssrf,
             scope,
+            headed,
             state: Mutex::new(BrowserManagerState {
                 chrome: None,
                 transport: None,
@@ -365,15 +373,18 @@ impl BrowserManager {
         }
     }
 
-    async fn ensure_chrome(state: &mut BrowserManagerState) -> Result<Arc<CdpTransport>> {
+    async fn ensure_chrome(
+        state: &mut BrowserManagerState,
+        headed: bool,
+    ) -> Result<Arc<CdpTransport>> {
         if let Some(ref transport) = state.transport {
             return Ok(Arc::clone(transport));
         }
-        let chrome = ChromeInstance::launch().await?;
+        let chrome = ChromeInstance::launch_with_options(headed).await?;
         let transport = CdpTransport::connect(chrome.ws_url()).await?;
         info!(
             chrome_pid = chrome.pid(),
-            "shared Chrome CDP transport connected"
+            headed, "shared Chrome CDP transport connected"
         );
         state.chrome = Some(chrome);
         state.transport = Some(Arc::clone(&transport));
@@ -388,12 +399,13 @@ impl BrowserManager {
         if let Some(existing) = state.sessions.remove(session_id) {
             return Ok(existing);
         }
-        let transport = Self::ensure_chrome(&mut state).await?;
+        let transport = Self::ensure_chrome(&mut state, self.headed).await?;
         create_isolated_session(
             session_id,
             transport,
             Arc::clone(&self.ssrf),
             Arc::clone(&self.scope),
+            self.headed,
         )
         .await
     }
@@ -473,6 +485,7 @@ async fn create_isolated_session(
     transport: Arc<CdpTransport>,
     ssrf: Arc<SsrfGuard>,
     scope: Arc<ScopeGate>,
+    headed: bool,
 ) -> Result<BrowserSession> {
     let ctx_res = transport
         .send(
@@ -521,14 +534,20 @@ async fn create_isolated_session(
         .send_session(&cdp_session_id, "Network.enable", json!({}))
         .await?;
 
-    // Block heavy non-semantic resources to save RAM, bandwidth, and latency.
-    let _ = transport
-        .send_session(
-            &cdp_session_id,
-            "Network.setBlockedURLs",
-            json!({ "urls": BLOCKED_RESOURCE_URLS }),
-        )
-        .await;
+    // Block heavy non-semantic resources in headless mode; keep full visuals in headed mode.
+    if headed {
+        let _ = transport
+            .send_session(&cdp_session_id, "Page.bringToFront", json!({}))
+            .await;
+    } else {
+        let _ = transport
+            .send_session(
+                &cdp_session_id,
+                "Network.setBlockedURLs",
+                json!({ "urls": BLOCKED_RESOURCE_URLS }),
+            )
+            .await;
+    }
 
     // Install CDP-level Fetch interceptor to block SSRF redirects, IMDS, and out-of-scope fetches.
     let mut rx: broadcast::Receiver<CdpEvent> = transport.subscribe();
@@ -616,6 +635,7 @@ async fn create_isolated_session(
         target_id,
         cdp_session_id,
         transport,
+        headed,
         last_used: Instant::now(),
         _guard_task: guard_task,
     })

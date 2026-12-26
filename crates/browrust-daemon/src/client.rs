@@ -21,6 +21,7 @@ pub struct DaemonLaunchOptions {
     pub allow_loopback: bool,
     pub allow_private: bool,
     pub safe_mode: bool,
+    pub headed: bool,
     pub allow_hosts: Vec<String>,
     pub deny_hosts: Vec<String>,
 }
@@ -33,6 +34,7 @@ impl Default for DaemonLaunchOptions {
             allow_loopback: false,
             allow_private: false,
             safe_mode: false,
+            headed: false,
             allow_hosts: Vec::new(),
             deny_hosts: Vec::new(),
         }
@@ -53,6 +55,7 @@ impl DaemonClient {
         if let Ok(ep) = read_endpoint(&ep_path) {
             if ep.allow_loopback == options.allow_loopback
                 && ep.safe_mode == options.safe_mode
+                && ep.headed == options.headed
                 && ping_endpoint(&ep).await.is_ok()
             {
                 return Ok(Self {
@@ -217,6 +220,9 @@ fn spawn_daemon(options: &DaemonLaunchOptions) -> Result<()> {
     }
     if options.safe_mode {
         cmd.arg("--safe-mode");
+    }
+    if options.headed {
+        cmd.arg("--headed");
     }
     for h in &options.allow_hosts {
         cmd.arg("--allow-host").arg(h);

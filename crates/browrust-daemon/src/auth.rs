@@ -13,6 +13,8 @@ pub struct DaemonEndpoint {
     pub pid: u32,
     pub allow_loopback: bool,
     pub safe_mode: bool,
+    #[serde(default)]
+    pub headed: bool,
 }
 
 /// Returns the user-private state directory for storing `daemon.json`.

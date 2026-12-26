@@ -25,6 +25,7 @@ pub struct DaemonConfig {
     pub allow_loopback: bool,
     pub allow_private: bool,
     pub safe_mode: bool,
+    pub headed: bool,
     pub allow_hosts: Vec<String>,
     pub deny_hosts: Vec<String>,
     pub idle_timeout: Duration,
@@ -38,6 +39,7 @@ impl Default for DaemonConfig {
             allow_loopback: false,
             allow_private: false,
             safe_mode: false,
+            headed: false,
             allow_hosts: Vec::new(),
             deny_hosts: Vec::new(),
             idle_timeout: Duration::from_secs(600),
@@ -310,7 +312,11 @@ pub async fn run_daemon(config: DaemonConfig) -> Result<()> {
         Arc::clone(&sanitizer),
         HttpEngineConfig::default(),
     )?);
-    let browser = Arc::new(BrowserManager::new(Arc::clone(&ssrf), Arc::clone(&scope)));
+    let browser = Arc::new(BrowserManager::new_with_mode(
+        Arc::clone(&ssrf),
+        Arc::clone(&scope),
+        config.headed,
+    ));
 
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let port = listener.local_addr()?.port();
@@ -323,6 +329,7 @@ pub async fn run_daemon(config: DaemonConfig) -> Result<()> {
         pid: std::process::id(),
         allow_loopback: config.allow_loopback,
         safe_mode: config.safe_mode,
+        headed: config.headed,
     };
     write_endpoint(&ep_path, &endpoint)?;
 

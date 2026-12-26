@@ -101,6 +101,12 @@ browrust mcp --safe-mode --allow-host "*.example.com" --deny-host "admin.example
 # Allow localhost/127.0.0.1 for local testing (IMDS & RFC1918 remain blocked)
 browrust mcp --allow-loopback
 
+# Watch browrust operate live in a visible Chrome window (orange click highlight + CDP back)
+browrust demo https://coinmarketcap.com --cycles 2 --delay-ms 1800
+
+# Run fetch/mcp with a visible Chrome window
+browrust fetch --force-browser --headed https://example.com
+
 # Gracefully stop the shared daemon and Chrome process
 browrust shutdown
 ```

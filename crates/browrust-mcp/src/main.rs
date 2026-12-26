@@ -4,7 +4,7 @@ use browrust_daemon::{
     client::{DaemonClient, DaemonLaunchOptions},
     run_daemon, DaemonConfig,
 };
-use browrust_mcp::{bench, mcp};
+use browrust_mcp::{bench, demo, mcp};
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 use std::time::Duration;
@@ -35,6 +35,8 @@ enum Commands {
         allow_private: bool,
         #[arg(long)]
         safe_mode: bool,
+        #[arg(long)]
+        headed: bool,
         #[arg(long = "allow-host")]
         allow_hosts: Vec<String>,
         #[arg(long = "deny-host")]
@@ -52,6 +54,8 @@ enum Commands {
         allow_private: bool,
         #[arg(long)]
         safe_mode: bool,
+        #[arg(long)]
+        headed: bool,
         #[arg(long = "allow-host")]
         allow_hosts: Vec<String>,
         #[arg(long = "deny-host")]
@@ -71,7 +75,21 @@ enum Commands {
         #[arg(long)]
         safe_mode: bool,
         #[arg(long)]
+        headed: bool,
+        #[arg(long)]
         json: bool,
+    },
+    /// Run a visible live Chrome demo clicking links and navigating back.
+    Demo {
+        url: String,
+        #[arg(long, default_value_t = 2)]
+        cycles: usize,
+        #[arg(long, default_value_t = 1800)]
+        delay_ms: u64,
+        #[arg(long)]
+        allow_loopback: bool,
+        #[arg(long)]
+        safe_mode: bool,
     },
     /// Run the real local 8-trap & multi-server RSS benchmark suite.
     Bench {
@@ -104,6 +122,7 @@ async fn main() -> anyhow::Result<()> {
             allow_loopback,
             allow_private,
             safe_mode,
+            headed,
             allow_hosts,
             deny_hosts,
         } => {
@@ -113,6 +132,7 @@ async fn main() -> anyhow::Result<()> {
                 allow_loopback,
                 allow_private,
                 safe_mode,
+                headed,
                 allow_hosts,
                 deny_hosts,
             })
@@ -124,6 +144,7 @@ async fn main() -> anyhow::Result<()> {
             allow_loopback,
             allow_private,
             safe_mode,
+            headed,
             allow_hosts,
             deny_hosts,
             idle_secs,
@@ -134,6 +155,7 @@ async fn main() -> anyhow::Result<()> {
                 allow_loopback,
                 allow_private,
                 safe_mode,
+                headed,
                 allow_hosts,
                 deny_hosts,
                 idle_timeout: Duration::from_secs(idle_secs),
@@ -146,11 +168,13 @@ async fn main() -> anyhow::Result<()> {
             force_browser,
             allow_loopback,
             safe_mode,
+            headed,
             json,
         } => {
             let client = DaemonClient::connect_or_spawn(DaemonLaunchOptions {
                 allow_loopback,
                 safe_mode,
+                headed,
                 ..DaemonLaunchOptions::default()
             })
             .await?;
@@ -180,6 +204,15 @@ async fn main() -> anyhow::Result<()> {
                     }
                 }
             }
+        }
+        Commands::Demo {
+            url,
+            cycles,
+            delay_ms,
+            allow_loopback,
+            safe_mode,
+        } => {
+            demo::run_live_demo(&url, cycles, delay_ms, allow_loopback, safe_mode).await?;
         }
         Commands::Bench { json } => {
             let report = bench::run_benchmark().await?;

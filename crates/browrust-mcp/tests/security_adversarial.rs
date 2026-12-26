@@ -179,6 +179,7 @@ async fn daemon_rejects_unauthenticated_and_enforces_safe_mode() {
         allow_loopback: true,
         allow_private: false,
         safe_mode: true,
+        headed: false,
         allow_hosts: Vec::new(),
         deny_hosts: Vec::new(),
         idle_timeout: Duration::from_secs(60),
@@ -220,6 +221,7 @@ async fn daemon_rejects_unauthenticated_and_enforces_safe_mode() {
         allow_loopback: true,
         allow_private: false,
         safe_mode: true,
+        headed: false,
         allow_hosts: Vec::new(),
         deny_hosts: Vec::new(),
     })

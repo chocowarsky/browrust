@@ -76,6 +76,12 @@ pub struct ChromeInstance {
 impl ChromeInstance {
     /// Launches a hardened, minimal-RSS headless Chrome instance bound strictly to loopback.
     pub async fn launch() -> Result<Self> {
+        Self::launch_with_options(false).await
+    }
+
+    /// Launches a hardened Chrome instance bound strictly to loopback.
+    /// When `headed` is `true`, opens a normal visible window on the desktop.
+    pub async fn launch_with_options(headed: bool) -> Result<Self> {
         let bin = find_browser_binary().ok_or_else(|| {
             BrowError::ChromeLaunch(
                 "No Chrome/Chromium/Edge binary found. Set BROWRUST_CHROME_PATH.".to_string(),
@@ -87,10 +93,15 @@ impl ChromeInstance {
         })?;
 
         let mut cmd = Command::new(&bin);
-        cmd.arg("--headless=new")
-            .arg("--disable-gpu")
-            .arg("--disable-software-rasterizer")
-            .arg("--disable-extensions")
+        if headed {
+            cmd.arg("--new-window");
+        } else {
+            cmd.arg("--headless=new")
+                .arg("--disable-gpu")
+                .arg("--disable-software-rasterizer");
+        }
+
+        cmd.arg("--disable-extensions")
             .arg("--disable-background-networking")
             .arg("--disable-background-timer-throttling")
             .arg("--disable-backgrounding-occluded-windows")
@@ -133,10 +144,12 @@ impl ChromeInstance {
 
         #[cfg(windows)]
         {
-            cmd.creation_flags(CREATE_NO_WINDOW);
+            if !headed {
+                cmd.creation_flags(CREATE_NO_WINDOW);
+            }
         }
 
-        info!(binary = %bin.display(), "launching shared headless Chrome daemon");
+        info!(binary = %bin.display(), headed, "launching shared Chrome daemon");
         let mut child = cmd
             .spawn()
             .map_err(|e| BrowError::ChromeLaunch(format!("failed to spawn Chrome: {e}")))?;

@@ -20,6 +20,7 @@ async fn eight_traps_e2e_and_shared_daemon_concurrency() {
         allow_loopback: true,
         allow_private: false,
         safe_mode: false,
+        headed: false,
         allow_hosts: Vec::new(),
         deny_hosts: Vec::new(),
         idle_timeout: Duration::from_secs(60),
@@ -40,6 +41,7 @@ async fn eight_traps_e2e_and_shared_daemon_concurrency() {
         allow_loopback: true,
         allow_private: false,
         safe_mode: false,
+        headed: false,
         allow_hosts: Vec::new(),
         deny_hosts: Vec::new(),
     };

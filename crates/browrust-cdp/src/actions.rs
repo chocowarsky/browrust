@@ -78,13 +78,59 @@ async fn execute_single_step(
             }
         }
         ActionKind::Back => {
-            let res = eval_json(
-                session,
-                "history.back(); ({ok: true, msg: 'navigated back'})",
-            )
-            .await;
-            tokio::time::sleep(Duration::from_millis(120)).await;
-            unpack_js_result(res)
+            // Prefer CDP navigation history so Back works reliably across SPAs and full loads.
+            let mut used_cdp = false;
+            let mut result = (false, "no previous history entry".to_string());
+            if let Ok(hist) = session
+                .transport
+                .send_session(
+                    &session.cdp_session_id,
+                    "Page.getNavigationHistory",
+                    json!({}),
+                )
+                .await
+            {
+                let cur_idx = hist
+                    .get("currentIndex")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0) as usize;
+                if cur_idx > 0 {
+                    if let Some(entry_id) = hist
+                        .get("entries")
+                        .and_then(Value::as_array)
+                        .and_then(|arr| arr.get(cur_idx - 1))
+                        .and_then(|e| e.get("id"))
+                        .and_then(Value::as_i64)
+                    {
+                        match session
+                            .transport
+                            .send_session(
+                                &session.cdp_session_id,
+                                "Page.navigateToHistoryEntry",
+                                json!({ "entryId": entry_id }),
+                            )
+                            .await
+                        {
+                            Ok(_) => {
+                                used_cdp = true;
+                                session.wait_for_settle(Duration::from_secs(6)).await;
+                                result = (true, "navigated back via CDP history".to_string());
+                            }
+                            Err(e) => result = (false, e.to_string()),
+                        }
+                    }
+                }
+            }
+            if !used_cdp {
+                let res = eval_json(
+                    session,
+                    "history.back(); ({ok: true, msg: 'navigated back'})",
+                )
+                .await;
+                session.wait_for_settle(Duration::from_secs(6)).await;
+                result = unpack_js_result(res);
+            }
+            result
         }
         ActionKind::WaitMs => {
             let ms = step.amount.unwrap_or(200).clamp(0, 10_000) as u64;
@@ -188,11 +234,36 @@ async fn execute_single_step(
                 }
             }
 
+            if session.headed {
+                // Highlight the target element in Rust-orange so viewers clearly see what is clicked.
+                let hl_js = format!(
+                    r#"(() => {{
+                        const el = document.querySelector({sel_json});
+                        if (!el) return {{ok: false, msg: 'element not found: ' + {sel_json}}};
+                        el.scrollIntoView({{block: 'center', inline: 'center'}});
+                        window.__browrustPrevOutline = el.style.outline;
+                        window.__browrustPrevShadow = el.style.boxShadow;
+                        el.style.outline = '4px solid #f97316';
+                        el.style.outlineOffset = '2px';
+                        el.style.boxShadow = '0 0 18px rgba(249,115,22,0.85)';
+                        return {{ok: true, msg: 'highlighted'}};
+                    }})()"#
+                );
+                let _ = eval_json(session, &hl_js).await;
+                tokio::time::sleep(Duration::from_millis(380)).await;
+            }
+
             let js = format!(
                 r#"(() => {{
                     const el = document.querySelector({sel_json});
                     if (!el) return {{ok: false, msg: 'element not found: ' + {sel_json}}};
                     el.scrollIntoView({{block: 'center', inline: 'center'}});
+                    if (window.__browrustPrevOutline !== undefined) {{
+                        el.style.outline = window.__browrustPrevOutline;
+                        el.style.boxShadow = window.__browrustPrevShadow || '';
+                        delete window.__browrustPrevOutline;
+                        delete window.__browrustPrevShadow;
+                    }}
                     if (typeof el.focus === 'function') el.focus();
                     el.click();
                     return {{ok: true, msg: 'clicked ' + (el.tagName || 'element')}};

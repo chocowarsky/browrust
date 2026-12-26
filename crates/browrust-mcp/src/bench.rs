@@ -121,6 +121,7 @@ pub async fn run_benchmark() -> anyhow::Result<BenchmarkReport> {
         allow_loopback: true,
         allow_private: false,
         safe_mode: false,
+        headed: false,
         allow_hosts: Vec::new(),
         deny_hosts: Vec::new(),
     };
