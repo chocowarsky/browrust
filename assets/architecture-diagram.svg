@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 520" width="1040" height="520" role="img" aria-label="browrust 3-Tier Adaptive Architecture Diagram">
+  <title>browrust 3-Tier Adaptive Architecture Diagram</title>
+  <defs>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#fb923c"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#15171d"/>
+      <stop offset="100%" stop-color="#101216"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1040" height="520" rx="18" fill="url(#cardGrad)" stroke="#242833" stroke-width="1.5"/>
+
+<text x="46" y="46" fill="#fb923c" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" letter-spacing="1.2">ARCHITECTURE</text>
+<text x="46" y="80" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="28" font-weight="800">3-Tier Adaptive Engine + Shared Authenticated Warm Daemon</text>
+<text x="46" y="106" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14">N concurrent MCP servers share 1 loopback daemon, 1 connection pool, and 1 lazily-launched Chrome process.</text>
+<text x="46" y="152" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">AI AGENT CLIENTS</text>
+<rect x="46" y="166" width="190" height="74" rx="12" fill="#171a21" stroke="#242833" stroke-width="1.5"/>
+<text x="60" y="198" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">browrust mcp #1</text>
+<text x="60" y="218" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Frozen 2-tool schema</text>
+<text x="60" y="234" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">browse · interact</text>
+<rect x="46" y="256" width="190" height="74" rx="12" fill="#171a21" stroke="#242833" stroke-width="1.5"/>
+<text x="60" y="288" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">browrust mcp #2</text>
+<text x="60" y="308" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">1.6 MB private idle RAM</text>
+<text x="60" y="324" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">16 ms cold startup</text>
+<rect x="46" y="346" width="190" height="74" rx="12" fill="#171a21" stroke="#242833" stroke-width="1.5"/>
+<text x="60" y="378" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">browrust mcp #3</text>
+<text x="60" y="398" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">JSON-RPC 2.0 over stdio</text>
+<text x="60" y="414" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Auto-spawns daemon</text>
+<rect x="282" y="136" width="490" height="336" rx="16" fill="rgba(249,115,22,0.04)" stroke="rgba(249,115,22,0.38)" stroke-width="1.5"/>
+<text x="300" y="160" fill="#fb923c" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">SHARED WARM DAEMON · 127.0.0.1:0 · 256-BIT BEARER AUTH</text>
+<rect x="300" y="174" width="178" height="120" rx="12" fill="#171a21" stroke="rgba(249,115,22,0.45)" stroke-width="1.5"/>
+<rect x="314" y="186" width="42" height="19" rx="5" fill="rgba(249,115,22,0.14)"/>
+<text x="321" y="199" fill="#f97316" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">GATE</text>
+<text x="314" y="226" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Auth &amp; Router</text>
+<text x="314" y="246" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Constant-time token check</text>
+<text x="314" y="262" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Deny-wins ScopeGate</text>
+<text x="314" y="278" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Domain Tier Ledger</text>
+<text x="314" y="294" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Auto-escalate heuristics</text>
+<rect x="300" y="308" width="178" height="144" rx="12" fill="#171a21" stroke="rgba(16,185,129,0.45)" stroke-width="1.5"/>
+<rect x="314" y="320" width="63" height="19" rx="5" fill="rgba(16,185,129,0.13)"/>
+<text x="321" y="333" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">DEFENSE</text>
+<text x="314" y="360" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Hardening &amp; Delta</text>
+<text x="314" y="380" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Unicode Tag stripper</text>
+<text x="314" y="396" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">CSS-hidden filter</text>
+<text x="314" y="412" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Nonce boundary wrap</text>
+<text x="314" y="428" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Secret redaction</text>
+<text x="314" y="444" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">−80.1% repeat delta diff</text>
+<rect x="508" y="174" width="246" height="86" rx="12" fill="#171a21" stroke="rgba(16,185,129,0.4)" stroke-width="1.5"/>
+<rect x="522" y="186" width="77" height="19" rx="5" fill="rgba(16,185,129,0.13)"/>
+<text x="529" y="199" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">FAST PATH</text>
+<text x="522" y="226" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Tier 0 · HTTP/2 Pool</text>
+<text x="522" y="246" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">SafeDnsResolver IP pinning</text>
+<text x="522" y="262" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">ETag/LRU · 32× parallel batch</text>
+<rect x="508" y="270" width="246" height="86" rx="12" fill="#171a21" stroke="rgba(16,185,129,0.4)" stroke-width="1.5"/>
+<rect x="522" y="282" width="91" height="19" rx="5" fill="rgba(16,185,129,0.13)"/>
+<text x="529" y="295" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">ZERO CHROME</text>
+<text x="522" y="322" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Tier 1 · SSR Payload</text>
+<text x="522" y="342" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">JSON-LD · __NEXT_DATA__</text>
+<text x="522" y="358" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">__NUXT__ · OpenGraph (0ms)</text>
+<rect x="508" y="366" width="246" height="86" rx="12" fill="#171a21" stroke="rgba(56,189,248,0.45)" stroke-width="1.5"/>
+<rect x="522" y="378" width="77" height="19" rx="5" fill="rgba(56,189,248,0.12)"/>
+<text x="529" y="391" fill="#38bdf8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">SPA / 403</text>
+<text x="522" y="418" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Tier 2 · Direct CDP</text>
+<text x="522" y="438" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">tokio-tungstenite WebSocket</text>
+<text x="522" y="454" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Fetch SSRF guard · Modal/Shadow</text>
+<text x="812" y="152" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">1 SHARED CHROME</text>
+<rect x="812" y="166" width="184" height="286" rx="12" fill="#171a21" stroke="rgba(56,189,248,0.45)" stroke-width="1.5"/>
+<rect x="826" y="178" width="84" height="19" rx="5" fill="rgba(56,189,248,0.12)"/>
+<text x="833" y="191" fill="#38bdf8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">CHROME 159</text>
+<text x="826" y="218" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Headless Chrome</text>
+<text x="826" y="238" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Single shared process</text>
+<text x="826" y="254" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Isolated BrowserContext</text>
+<text x="826" y="270" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">per session_id:</text>
+<text x="826" y="286" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5"></text>
+<text x="826" y="302" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">• ctx-session-a</text>
+<text x="826" y="318" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">• ctx-session-b</text>
+<text x="826" y="334" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">• ctx-session-c</text>
+<text x="826" y="350" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5"></text>
+<text x="826" y="366" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Max 4 idle contexts</text>
+<text x="826" y="382" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Fonts/images blocked</text>
+<text x="826" y="398" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11.5">Sandbox enabled</text>
+<line x1="236" y1="203" x2="298" y2="224" stroke="#fb923c" stroke-width="2"/>
+<polygon points="298,224 290,219.5 290,228.5" fill="#fb923c"/>
+<line x1="236" y1="293" x2="298" y2="246" stroke="#fb923c" stroke-width="2"/>
+<polygon points="298,246 290,241.5 290,250.5" fill="#fb923c"/>
+<line x1="236" y1="383" x2="298" y2="268" stroke="#fb923c" stroke-width="2"/>
+<polygon points="298,268 290,263.5 290,272.5" fill="#fb923c"/>
+<line x1="478" y1="214" x2="506" y2="214" stroke="#10b981" stroke-width="2"/>
+<polygon points="506,214 498,209.5 498,218.5" fill="#10b981"/>
+<line x1="478" y1="242" x2="506" y2="306" stroke="#10b981" stroke-width="2"/>
+<polygon points="506,306 498,301.5 498,310.5" fill="#10b981"/>
+<line x1="478" y1="268" x2="506" y2="404" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 4"/>
+<polygon points="506,404 498,399.5 498,408.5" fill="#38bdf8"/>
+<line x1="754" y1="409" x2="810" y2="342" stroke="#38bdf8" stroke-width="2"/>
+<polygon points="810,342 802,337.5 802,346.5" fill="#38bdf8"/>
+<line x1="508" y1="248" x2="486" y2="338" stroke="#10b981" stroke-width="1.8" stroke-dasharray="4 4"/>
+<polygon points="478,342 486,331 490,340" fill="#10b981"/>
+<text x="46" y="498" fill="#64748b" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11">All 5 Rust crates enforce #![forbid(unsafe_code)] · Windows uses SChannel (native-tls), Linux/macOS use rustls-tls.</text>
+</svg>

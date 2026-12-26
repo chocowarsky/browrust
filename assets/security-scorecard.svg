@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 620" width="1040" height="620" role="img" aria-label="browrust Adversarial Security Scorecard">
+  <title>browrust Adversarial Security Scorecard</title>
+  <defs>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#fb923c"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#15171d"/>
+      <stop offset="100%" stop-color="#101216"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1040" height="620" rx="18" fill="url(#cardGrad)" stroke="#242833" stroke-width="1.5"/>
+
+<text x="46" y="48" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13.5">BugHunter adversarial hardening &amp; SonarQube static verification · #![forbid(unsafe_code)]</text>
+<text x="46" y="106" fill="#10b981" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="48" font-weight="800" letter-spacing="-1.2">8/8 Defenses Verified</text>
+<text x="46" y="135" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="15">Defense-in-depth enforced symmetrically across Tier 0/1 HTTP/2 and Tier 2 Chrome CDP.</text>
+<text x="46" y="176" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600">CONTROL</text>
+<text x="395" y="176" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600">ENFORCEMENT LAYER</text>
+<text x="755" y="176" text-anchor="middle" fill="#fb923c" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700">browrust</text>
+<text x="920" y="176" text-anchor="middle" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5">@playwright/mcp</text>
+<line x1="46" y1="186" x2="994" y2="186" stroke="#242833" stroke-width="1"/>
+<text x="46" y="219" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600">SSRF / IMDS &amp; 302 Redirect Guard</text>
+<text x="395" y="219" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.8">SsrfGuard + CDP Fetch.requestPaused</text>
+<rect x="702" y="203" width="106" height="23" rx="11.5" fill="rgba(16,185,129,0.13)" stroke="rgba(16,185,129,0.45)" stroke-width="1"/>
+<text x="755" y="218" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">✓ BLOCKED</text>
+<rect x="866" y="203" width="108" height="23" rx="11.5" fill="rgba(100,116,139,0.12)" stroke="rgba(100,116,139,0.3)" stroke-width="1"/>
+<text x="920" y="218" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">NO DEFAULT</text>
+<rect x="34" y="236" width="972" height="38" rx="7" fill="rgba(255,255,255,0.02)"/>
+<text x="46" y="259" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600">DNS Rebinding Protection (TOCTOU)</text>
+<text x="395" y="259" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.8">SafeDnsResolver IP pinning</text>
+<rect x="702" y="243" width="106" height="23" rx="11.5" fill="rgba(16,185,129,0.13)" stroke="rgba(16,185,129,0.45)" stroke-width="1"/>
+<text x="755" y="258" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">✓ PINNED</text>
+<rect x="866" y="243" width="108" height="23" rx="11.5" fill="rgba(100,116,139,0.12)" stroke="rgba(100,116,139,0.3)" stroke-width="1"/>
+<text x="920" y="258" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">NO DEFAULT</text>
+<text x="46" y="299" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600">Alternate IP &amp; Scheme Filter</text>
+<text x="395" y="299" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.8">Dec/Hex/Octal IPv4 · ::ffff: · gopher/file</text>
+<rect x="702" y="283" width="106" height="23" rx="11.5" fill="rgba(16,185,129,0.13)" stroke="rgba(16,185,129,0.45)" stroke-width="1"/>
+<text x="755" y="298" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">✓ BLOCKED</text>
+<rect x="866" y="283" width="108" height="23" rx="11.5" fill="rgba(100,116,139,0.12)" stroke="rgba(100,116,139,0.3)" stroke-width="1"/>
+<text x="920" y="298" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">PARTIAL</text>
+<rect x="34" y="316" width="972" height="38" rx="7" fill="rgba(255,255,255,0.02)"/>
+<text x="46" y="339" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600">Deny-Wins Host / CIDR Scope Gate</text>
+<text x="395" y="339" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.8">Exact · *.domain · IP CIDR</text>
+<rect x="702" y="323" width="106" height="23" rx="11.5" fill="rgba(16,185,129,0.13)" stroke="rgba(16,185,129,0.45)" stroke-width="1"/>
+<text x="755" y="338" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">✓ ENFORCED</text>
+<rect x="866" y="323" width="108" height="23" rx="11.5" fill="rgba(100,116,139,0.12)" stroke="rgba(100,116,139,0.3)" stroke-width="1"/>
+<text x="920" y="338" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">NO DEFAULT</text>
+<text x="46" y="379" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600">OWASP LLM01 Prompt Injection</text>
+<text x="395" y="379" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.8">Unicode Tag strip + CSS-hidden + nonce</text>
+<rect x="702" y="363" width="106" height="23" rx="11.5" fill="rgba(16,185,129,0.13)" stroke="rgba(16,185,129,0.45)" stroke-width="1"/>
+<text x="755" y="378" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">✓ HARDENED</text>
+<rect x="866" y="363" width="108" height="23" rx="11.5" fill="rgba(100,116,139,0.12)" stroke="rgba(100,116,139,0.3)" stroke-width="1"/>
+<text x="920" y="378" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">NONE</text>
+<rect x="34" y="396" width="972" height="38" rx="7" fill="rgba(255,255,255,0.02)"/>
+<text x="46" y="419" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600">Secret &amp; Header Redaction</text>
+<text x="395" y="419" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.8">JWT · Bearer · AWS · GitHub · Cookies</text>
+<rect x="702" y="403" width="106" height="23" rx="11.5" fill="rgba(16,185,129,0.13)" stroke="rgba(16,185,129,0.45)" stroke-width="1"/>
+<text x="755" y="418" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">✓ REDACTED</text>
+<rect x="866" y="403" width="108" height="23" rx="11.5" fill="rgba(100,116,139,0.12)" stroke="rgba(100,116,139,0.3)" stroke-width="1"/>
+<text x="920" y="418" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">NONE</text>
+<text x="46" y="459" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600">Authenticated Local Daemon IPC</text>
+<text x="395" y="459" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.8">256-bit CSPRNG + constant-time verify</text>
+<rect x="702" y="443" width="106" height="23" rx="11.5" fill="rgba(16,185,129,0.13)" stroke="rgba(16,185,129,0.45)" stroke-width="1"/>
+<text x="755" y="458" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">✓ REQUIRED</text>
+<rect x="866" y="443" width="108" height="23" rx="11.5" fill="rgba(100,116,139,0.12)" stroke="rgba(100,116,139,0.3)" stroke-width="1"/>
+<text x="920" y="458" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">N/A (stdio)</text>
+<rect x="34" y="476" width="972" height="38" rx="7" fill="rgba(255,255,255,0.02)"/>
+<text x="46" y="499" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600">Destructive Action Guard (--safe-mode)</text>
+<text x="395" y="499" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.8">Blocks delete / refund / payout / transfer</text>
+<rect x="702" y="483" width="106" height="23" rx="11.5" fill="rgba(16,185,129,0.13)" stroke="rgba(16,185,129,0.45)" stroke-width="1"/>
+<text x="755" y="498" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">✓ ENFORCED</text>
+<rect x="866" y="483" width="108" height="23" rx="11.5" fill="rgba(100,116,139,0.12)" stroke="rgba(100,116,139,0.3)" stroke-width="1"/>
+<text x="920" y="498" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">NONE</text>
+<line x1="46" y1="528" x2="994" y2="528" stroke="#242833" stroke-width="1"/>
+<text x="46" y="564" fill="#10b981" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="26" font-weight="800">25 / 25</text>
+<text x="46" y="586" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12">Unit + Adversarial + E2E tests</text>
+<text x="283" y="564" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="26" font-weight="800">0</text>
+<text x="283" y="586" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12">Clippy warnings (-D warnings)</text>
+<text x="520" y="564" fill="#10b981" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="26" font-weight="800">0</text>
+<text x="520" y="586" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12">SonarQube secrets found</text>
+<text x="757" y="564" fill="#f97316" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="26" font-weight="800">0</text>
+<text x="757" y="586" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12">Unsafe Rust blocks</text>
+</svg>

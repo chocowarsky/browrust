@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 680" width="1040" height="680" role="img" aria-label="browrust vs Playwright MCP Resource and Latency Benchmark">
+  <title>browrust vs Playwright MCP Resource and Latency Benchmark</title>
+  <defs>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#fb923c"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#15171d"/>
+      <stop offset="100%" stop-color="#101216"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1040" height="680" rx="18" fill="url(#cardGrad)" stroke="#242833" stroke-width="1.5"/>
+
+<text x="46" y="48" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13.5">Local loopback harness on Windows x86_64 · Chrome 159.0.8154.113 · vs @playwright/mcp 0.0.88 (--headless --isolated)</text>
+<text x="46" y="106" fill="#f97316" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="52" font-weight="800" letter-spacing="-1.5">2.04×</text>
+<text x="205" y="100" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="29" font-weight="700" letter-spacing="-0.4">less private RAM across 3 concurrent servers</text>
+<text x="46" y="135" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="15">283.9 MB vs 578.4 MB Private WS (Working Set: 1023 MB vs 1623 MB · 1.59× less), plus 69.1× faster 8-page batch reads.</text>
+<text x="300" y="176" fill="#fb923c" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600">browrust 0.1.0</text>
+<text x="730" y="176" text-anchor="end" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5">@playwright/mcp 0.0.88 (100% baseline)</text>
+<text x="994" y="176" text-anchor="end" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5">Delta</text>
+<line x1="46" y1="186" x2="994" y2="186" stroke="#242833" stroke-width="1"/>
+<line x1="46" y1="242" x2="994" y2="242" stroke="#1e222b" stroke-width="1"/>
+<text x="46" y="223" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="600">Startup + initialize</text>
+<line x1="300" y1="218" x2="730" y2="218" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+<circle cx="730" cy="218" r="4.5" fill="#13151a" stroke="#94a3b8" stroke-width="2"/>
+<rect x="300" y="213" width="18.8" height="10" rx="5" fill="url(#accentGrad)"/>
+<text x="760" y="216" fill="#fb923c" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5" font-weight="700">16.4 ms</text>
+<text x="760" y="233" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">vs 376.1 ms</text>
+<text x="994" y="224" text-anchor="end" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700">22.9× faster</text>
+<line x1="46" y1="294" x2="994" y2="294" stroke="#1e222b" stroke-width="1"/>
+<text x="46" y="275" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="600">Idle server RSS (Private)</text>
+<line x1="300" y1="270" x2="730" y2="270" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+<circle cx="730" cy="270" r="4.5" fill="#13151a" stroke="#94a3b8" stroke-width="2"/>
+<rect x="300" y="265" width="10.8" height="10" rx="5" fill="url(#accentGrad)"/>
+<text x="760" y="268" fill="#fb923c" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5" font-weight="700">1.6 MB</text>
+<text x="760" y="285" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">vs 67.6 MB</text>
+<text x="994" y="276" text-anchor="end" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700">42.2× less</text>
+<line x1="46" y1="346" x2="994" y2="346" stroke="#1e222b" stroke-width="1"/>
+<text x="46" y="327" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="600">Exposed MCP tools</text>
+<line x1="300" y1="322" x2="730" y2="322" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+<circle cx="730" cy="322" r="4.5" fill="#13151a" stroke="#94a3b8" stroke-width="2"/>
+<rect x="300" y="317" width="34.4" height="10" rx="5" fill="url(#accentGrad)"/>
+<text x="760" y="320" fill="#fb923c" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5" font-weight="700">2 tools</text>
+<text x="760" y="337" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">vs 25 tools</text>
+<text x="994" y="328" text-anchor="end" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700">−92% tools</text>
+<line x1="46" y1="398" x2="994" y2="398" stroke="#1e222b" stroke-width="1"/>
+<text x="46" y="379" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="600">Single-page read (Tier 0 warm)</text>
+<line x1="300" y1="374" x2="730" y2="374" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+<circle cx="730" cy="374" r="4.5" fill="#13151a" stroke="#94a3b8" stroke-width="2"/>
+<rect x="300" y="369" width="10.8" height="10" rx="5" fill="url(#accentGrad)"/>
+<text x="760" y="372" fill="#fb923c" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5" font-weight="700">5.2 ms</text>
+<text x="760" y="389" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">vs 468.3 ms</text>
+<text x="994" y="380" text-anchor="end" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700">90.8× faster</text>
+<line x1="46" y1="450" x2="994" y2="450" stroke="#1e222b" stroke-width="1"/>
+<text x="46" y="431" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="600">Single-tab Chrome (Private)</text>
+<line x1="300" y1="426" x2="730" y2="426" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+<circle cx="730" cy="426" r="4.5" fill="#13151a" stroke="#94a3b8" stroke-width="2"/>
+<rect x="300" y="421" width="390.3" height="10" rx="5" fill="url(#accentGrad)"/>
+<text x="760" y="424" fill="#fb923c" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5" font-weight="700">164.0 MB</text>
+<text x="760" y="441" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">vs 180.7 MB</text>
+<text x="994" y="432" text-anchor="end" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700">1.10× less</text>
+<line x1="46" y1="502" x2="994" y2="502" stroke="#1e222b" stroke-width="1"/>
+<text x="46" y="483" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="600">8-page read (batch, cold)</text>
+<line x1="300" y1="478" x2="730" y2="478" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+<circle cx="730" cy="478" r="4.5" fill="#13151a" stroke="#94a3b8" stroke-width="2"/>
+<rect x="300" y="473" width="10.8" height="10" rx="5" fill="url(#accentGrad)"/>
+<text x="760" y="476" fill="#fb923c" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5" font-weight="700">5.0 ms</text>
+<text x="760" y="493" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">vs 345.4 ms</text>
+<text x="994" y="484" text-anchor="end" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700">69.1× faster</text>
+<rect x="34" y="507" width="972" height="46" rx="10" fill="rgba(249,115,22,0.14)" stroke="rgba(249,115,22,0.35)" stroke-width="1"/>
+<text x="46" y="535" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="700">3 concurrent servers (Private)</text>
+<line x1="300" y1="530" x2="730" y2="530" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+<circle cx="730" cy="530" r="4.5" fill="#13151a" stroke="#94a3b8" stroke-width="2"/>
+<rect x="300" y="525" width="211.1" height="10" rx="5" fill="url(#accentGrad)"/>
+<text x="760" y="528" fill="#fb923c" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5" font-weight="700">283.9 MB</text>
+<text x="760" y="545" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">vs 578.4 MB</text>
+<text x="994" y="536" text-anchor="end" fill="#fb923c" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700">2.04× less</text>
+<line x1="46" y1="566" x2="994" y2="566" stroke="#242833" stroke-width="1"/>
+<text x="46" y="606" fill="#f97316" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="30" font-weight="800">−20.8%</text>
+<text x="46" y="630" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5">Chrome procs · 19 vs 24 (shared daemon)</text>
+<text x="362" y="606" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="30" font-weight="800">−14.8%</text>
+<text x="362" y="630" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5">Total procs · 23 vs 27 (3 servers)</text>
+<text x="678" y="606" fill="#10b981" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="30" font-weight="800">−80.1%</text>
+<text x="678" y="630" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5">Repeat snapshot bytes (delta diff engine)</text>
+<text x="46" y="662" fill="#64748b" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11">Measured via scripts/bench_compare.mjs · lower is better · same Chrome binary &amp; loopback fixtures · Private WS excludes shared chrome.dll double-counting.</text>
+</svg>

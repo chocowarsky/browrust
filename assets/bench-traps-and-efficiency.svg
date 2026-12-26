@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 620" width="1040" height="620" role="img" aria-label="browrust 8-Trap E2E Accuracy and Batched Turn Efficiency">
+  <title>browrust 8-Trap E2E Accuracy and Batched Turn Efficiency</title>
+  <defs>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#fb923c"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#15171d"/>
+      <stop offset="100%" stop-color="#101216"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1040" height="620" rx="18" fill="url(#cardGrad)" stroke="#242833" stroke-width="1.5"/>
+
+<text x="46" y="48" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13.5">8-trap local benchmark · adaptive Tier 0 → Tier 1 → Tier 2 router · isolated BrowserContexts</text>
+<text x="46" y="106" fill="#f97316" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="50" font-weight="800" letter-spacing="-1.5">8/8</text>
+<text x="148" y="100" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="29" font-weight="700">UI traps passed · 0 misclicks · 2.00× fewer turns</text>
+<text x="46" y="135" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="15">Atomic batched action pipelines complete multi-field forms &amp; 4-step wizards in 1 turn; delta diffs cut repeat bytes by 80.1%.</text>
+<line x1="92" y1="416.0" x2="994" y2="416.0" stroke="#1e222b" stroke-width="1"/>
+<text x="82" y="420.0" text-anchor="end" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">0 ms</text>
+<line x1="92" y1="358.5" x2="994" y2="358.5" stroke="#1e222b" stroke-width="1"/>
+<text x="82" y="362.5" text-anchor="end" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">200 ms</text>
+<line x1="92" y1="301.0" x2="994" y2="301.0" stroke="#1e222b" stroke-width="1"/>
+<text x="82" y="305.0" text-anchor="end" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">400 ms</text>
+<line x1="92" y1="243.5" x2="994" y2="243.5" stroke="#1e222b" stroke-width="1"/>
+<text x="82" y="247.5" text-anchor="end" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">600 ms</text>
+<line x1="92" y1="186.0" x2="994" y2="186.0" stroke="#1e222b" stroke-width="1"/>
+<text x="82" y="190.0" text-anchor="end" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">800 ms</text>
+<rect x="136.6" y="408.0" width="46" height="8.0" rx="7" fill="#10b981"/>
+<text x="159.6" y="399.0" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">0ms</text>
+<text x="159.6" y="440" text-anchor="middle" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600">T1 SSR</text>
+<rect x="123.6" y="449" width="72" height="20" rx="5" fill="rgba(16,185,129,0.13)"/>
+<text x="159.6" y="463" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">T1 SSR</text>
+<text x="159.6" y="486" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">1t</text>
+<rect x="247.9" y="194.6" width="46" height="221.4" rx="7" fill="#f97316"/>
+<text x="270.9" y="185.6" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">770ms</text>
+<text x="270.9" y="440" text-anchor="middle" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600">T2 Form</text>
+<rect x="234.9" y="449" width="72" height="20" rx="5" fill="rgba(249,115,22,0.14)"/>
+<text x="270.9" y="463" text-anchor="middle" fill="#f97316" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">T2 BATCH</text>
+<text x="270.9" y="486" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">1 vs 5t</text>
+<rect x="359.1" y="283.5" width="46" height="132.5" rx="7" fill="#f97316"/>
+<text x="382.1" y="274.5" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">461ms</text>
+<text x="382.1" y="440" text-anchor="middle" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600">T3 Modal</text>
+<rect x="346.1" y="449" width="72" height="20" rx="5" fill="rgba(249,115,22,0.14)"/>
+<text x="382.1" y="463" text-anchor="middle" fill="#f97316" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">T2 DOM</text>
+<text x="382.1" y="486" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">2t</text>
+<rect x="470.4" y="344.1" width="46" height="71.9" rx="7" fill="#38bdf8"/>
+<text x="493.4" y="335.1" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">250ms</text>
+<text x="493.4" y="440" text-anchor="middle" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600">T4 Cards</text>
+<rect x="457.4" y="449" width="72" height="20" rx="5" fill="rgba(56,189,248,0.12)"/>
+<text x="493.4" y="463" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">AUTO T2</text>
+<text x="493.4" y="486" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">1t</text>
+<rect x="581.6" y="282.3" width="46" height="133.7" rx="7" fill="#f97316"/>
+<text x="604.6" y="273.3" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">465ms</text>
+<text x="604.6" y="440" text-anchor="middle" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600">T5 Dialog</text>
+<rect x="568.6" y="449" width="72" height="20" rx="5" fill="rgba(249,115,22,0.14)"/>
+<text x="604.6" y="463" text-anchor="middle" fill="#f97316" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">T2 DOM</text>
+<text x="604.6" y="486" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">2t</text>
+<rect x="692.9" y="281.5" width="46" height="134.5" rx="7" fill="#f97316"/>
+<text x="715.9" y="272.5" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">468ms</text>
+<text x="715.9" y="440" text-anchor="middle" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600">T6 Div Btn</text>
+<rect x="679.9" y="449" width="72" height="20" rx="5" fill="rgba(249,115,22,0.14)"/>
+<text x="715.9" y="463" text-anchor="middle" fill="#f97316" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">T2 DOM</text>
+<text x="715.9" y="486" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">2t</text>
+<rect x="804.1" y="320.3" width="46" height="95.7" rx="7" fill="#38bdf8"/>
+<text x="827.1" y="311.3" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">333ms</text>
+<text x="827.1" y="440" text-anchor="middle" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600">T7 403</text>
+<rect x="791.1" y="449" width="72" height="20" rx="5" fill="rgba(56,189,248,0.12)"/>
+<text x="827.1" y="463" text-anchor="middle" fill="#38bdf8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">AUTO T2</text>
+<text x="827.1" y="486" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">1 vs 2t</text>
+<rect x="915.4" y="214.2" width="46" height="201.8" rx="7" fill="#f97316"/>
+<text x="938.4" y="205.2" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">702ms</text>
+<text x="938.4" y="440" text-anchor="middle" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600">T8 Wizard</text>
+<rect x="902.4" y="449" width="72" height="20" rx="5" fill="rgba(249,115,22,0.14)"/>
+<text x="938.4" y="463" text-anchor="middle" fill="#f97316" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">T2 BATCH</text>
+<text x="938.4" y="486" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">1 vs 7t</text>
+<rect x="92" y="157" width="11" height="11" rx="3" fill="#10b981"/>
+<text x="109" y="166" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12">Tier 1 SSR (no Chrome)</text>
+<rect x="307" y="157" width="11" height="11" rx="3" fill="#38bdf8"/>
+<text x="324" y="166" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12">Auto-escalated Tier 0 → Tier 2</text>
+<rect x="522" y="157" width="11" height="11" rx="3" fill="#f97316"/>
+<text x="539" y="166" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12">Tier 2 CDP / batched pipeline</text>
+<line x1="46" y1="500" x2="994" y2="500" stroke="#242833" stroke-width="1"/>
+<text x="46" y="542" fill="#10b981" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="28" font-weight="800">80.1%</text>
+<text x="46" y="566" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5">Repeat snapshot savings</text>
+<text x="283" y="542" fill="#f97316" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="28" font-weight="800">11 vs 22</text>
+<text x="283" y="566" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5">Tool turns across T1–T8</text>
+<text x="520" y="542" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="28" font-weight="800">3.62 s</text>
+<text x="520" y="566" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5">Total 8-trap wall clock</text>
+<text x="757" y="542" fill="#38bdf8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="28" font-weight="800">2 vs 25</text>
+<text x="757" y="566" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12.5">Frozen MCP tool count</text>
+<text x="46" y="602" fill="#64748b" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11">All 8 traps verified live in target/release/browrust.exe bench · bottom row shows tool turns (browrust batched vs 1-action-per-turn baseline).</text>
+</svg>

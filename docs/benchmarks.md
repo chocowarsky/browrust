@@ -1,50 +1,61 @@
-# `browrust` Benchmarks
+# `browrust` Benchmarks & Methodology
 
-All figures below were measured directly on this machine using the compiled release binary (`cargo build --release --bin browrust`, `.\target\release\browrust.exe bench`).
+All charts in [`README.md`](../README.md) are generated directly from [`docs/bench-results.json`](bench-results.json) via [`scripts/render_charts.py`](../scripts/render_charts.py).
 
 ## Environment
 - **OS / Arch**: `windows x86_64`
 - **Rust Toolchain**: `1.101.0` (`stable-x86_64-pc-windows-gnu`, WinLibs POSIX MSVCRT)
-- **Browser**: Local Google Chrome (`--headless=new`)
-- **Profile**: Release (`lto = "thin"`, `codegen-units = 1`, `opt-level = 3`, `strip = true`, `panic = "abort"`)
+- **Browser**: System Google Chrome `159.0.8154.113` (`--headless=new`)
+- **Baseline**: `@playwright/mcp 0.0.88` (`--headless --isolated --executable-path <same chrome.exe>`)
+- **Release Profile**: `opt-level = 3`, `lto = "thin"`, `codegen-units = 1`, `strip = true`, `panic = "abort"`
 
-## Raw Measured Results
+## Head-to-Head Results (`scripts/bench_compare.mjs`)
 
-| Metric | Measured Value | Notes |
-| --- | --- | --- |
-| Startup + MCP `initialize` | **15.9 ms** | Cold spawn + JSON-RPC `initialize` handshake |
-| Idle MCP server RSS | **9.1 MB** | Before daemon/Chrome launch |
-| Exposed MCP tools | **2** | Frozen schema (`browse`, `interact`) |
-| Single-page Tier 0 HTTP | **4.0 ms** | Loopback HTTP + semantic extraction |
-| Single-page Tier 2 Chrome | **821.0 ms** | Includes initial page load + batched 5-action form + extract |
-| 8-page parallel batch | **1.5 ms** | Cold cache, 8 URLs concurrently |
-| 8-page HTTP payload | **2.2 KB** | Semantic output: **2.2 KB** |
-| Delta repeat compression | **80.1%** | Repeat read of same URL in same session |
-| Shared daemon RSS | **14.5 MB** | Single loopback daemon serving all MCP clients |
-| Single-tab Chrome RSS | **670.4 MB** (`14` procs) | `sysinfo` Windows WorkingSet (includes shared `chrome.dll` pages across subprocesses) |
-| 3 concurrent MCP servers + daemon + Chrome RSS | **1,825.2 MB** (`38` total procs) | Measured with all 7 trap `BrowserContext`s still open (no `CloseSession` between traps) |
+| Metric | `browrust 0.1.0` | `@playwright/mcp 0.0.88` | Delta |
+| --- | ---: | ---: | --- |
+| Startup + MCP `initialize` (median of 3) | **16.4 ms** | 376.1 ms | **22.9× faster** |
+| Idle server Private Working Set | **1.6 MB** | 67.6 MB | **42.2× less** |
+| Idle server Working Set | **9.0 MB** | 97.7 MB | **10.9× less** |
+| Exposed MCP tools | **2 tools** | 25 tools | **−92% tools** |
+| Single-page Tier 0 HTTP (cold daemon spawn) | **55.9 ms** | — | — |
+| Single-page Tier 0 HTTP (warm daemon) | **5.2 ms** | 468.3 ms | **90.8× faster** |
+| Single-page Tier 2 Chrome nav + extract | 605.2 ms | **468.3 ms** | Playwright faster on single cold tab |
+| 8-page read (parallel batch vs sequential) | **5.0 ms** | 345.4 ms | **69.1× faster** |
+| 8-page MCP output payload | 8.03 KB *(full JSON + `@eN` refs + nonce)* | **2.18 KB** *(snapshot summary)* | Note below |
+| Single-tab Chrome Private Working Set | **164.0 MB** | 180.7 MB | **1.10× less** |
+| Single-tab Chrome Working Set | 627.2 MB *(14 procs)* | **524.6 MB** *(9 procs)* | Shared DLL pages counted |
+| 3 concurrent servers Private Working Set | **283.9 MB** | 578.4 MB | **2.04× less** |
+| 3 concurrent servers Working Set | **1,023.2 MB** | 1,622.7 MB | **1.59× less** |
+| 3 concurrent Chrome subprocesses | **19 procs** | 24 procs | **−20.8%** |
+| 3 concurrent total processes | **23 procs** | 27 procs | **−14.8%** |
 
-> **Measurement Note (Memory Honesty):** `sysinfo::Process::memory()` on Windows reports `WorkingSetSize`, which double-counts shared read-only pages (such as `chrome.dll`) across Chrome child processes. In addition, the benchmark left `T2`–`T8` browser contexts open simultaneously when sampling the 3-server total, reflecting peak multi-context load rather than an idle single-tab footprint.
+### Honest Methodology Notes
+1. **Private Working Set vs Working Set**: On Windows, `WorkingSetSize` counts shared read-only pages (such as `chrome.dll`) in every subprocess. `WorkingSetPrivate` (via `Win32_PerfRawData_PerfProc_Process`) isolates true unshared physical memory consumed by each process tree. Both are reported above.
+2. **8-page payload**: `browrust`'s JSON MCP response (`8.03 KB`) returns structured metadata, deterministic `@eN` element refs, and randomized untrusted-content nonce wrappers for all 8 pages simultaneously (the extracted content payload itself in `browrust bench` is `2.23 KB`). `@playwright/mcp` returns a compact YAML snapshot string per `browser_navigate`.
+3. **Why Tier 2 cold single-tab is slower on first call**: `browrust` enables a CDP `Fetch.requestPaused` SSRF/Scope interceptor on every navigation, blocks non-semantic resources, and polls `wait_for_settle` across 2 consecutive DOM-stability ticks (~120 ms safety window) to avoid premature extraction on hydrating SPAs.
 
-## 8-Trap E2E Accuracy Suite
+## 8-Trap E2E Accuracy Suite (`browrust bench --json`)
 
-**Score: `8/8 passed`, `0 misclicks`, `3,688 ms` total wall-clock time**
+**Score: `8/8 passed`, `0 misclicks`, `3,619 ms` total wall-clock time**
+- **Delta repeat compression**: **80.1%** bytes saved
+- **Daemon RSS**: **14.5 MB**
+- **Built-in 3-server RSS (after closing trap contexts)**: **548.4 MB** (`14` total procs)
 
-| Trap | Result | Execution Tier | Latency | Detail |
-| --- | --- | --- | --- | --- |
-| `T1 SSR` | PASS | `tier1_ssr` | `0 ms` | JSON-LD + table extracted without Chrome |
-| `T2 Form` | PASS | `tier2_browser` | `822 ms` | 5 actions executed in 1 batched `interact` turn |
-| `T3 Modal` | PASS | `tier2_browser` | `473 ms` | Clicked modal ref `@e1`, skipped decoy button |
-| `T4 Cards` | PASS | `tier2_browser` | `251 ms` | Empty SPA root auto-escalated Tier 0 → Tier 2 |
-| `T5 Dialog` | PASS | `tier2_browser` | `468 ms` | Clicked native `<dialog open>` ref `@e1` |
-| `T6 Div Btn` | PASS | `tier2_browser` | `466 ms` | Clicked non-semantic `<div role="button">` ref `@e1` |
-| `T7 403` | PASS | `tier2_browser` | `328 ms` | HTTP 403 JS-cookie challenge auto-escalated Tier 0 → Tier 2 |
-| `T8 Wizard` | PASS | `tier2_browser` | `713 ms` | 4-step wizard completed in 1 turn (7 actions) |
+| Trap | Result | Tier | Latency | Tool Turns (`browrust` vs 1-action-per-turn) | Detail |
+| --- | --- | --- | ---: | ---: | --- |
+| `T1 SSR` | PASS | `tier1_ssr` | `0 ms` | `1` vs `1` | JSON-LD + table extracted without Chrome |
+| `T2 Form` | PASS | `tier2_browser` | `770 ms` | `1` vs `5` | 5 actions in 1 batched turn |
+| `T3 Modal` | PASS | `tier2_browser` | `461 ms` | `2` vs `2` | Clicked modal ref `@e1`, skipped decoy |
+| `T4 Cards` | PASS | `tier2_browser` | `250 ms` | `1` vs `1` | Empty SPA root auto-escalated Tier 0 → Tier 2 |
+| `T5 Dialog` | PASS | `tier2_browser` | `465 ms` | `2` vs `2` | Clicked native `<dialog open>` ref `@e1` |
+| `T6 Div Btn` | PASS | `tier2_browser` | `468 ms` | `2` vs `2` | Clicked non-semantic `<div role="button">` ref `@e1` |
+| `T7 403` | PASS | `tier2_browser` | `333 ms` | `1` vs `2` | HTTP 403 JS-cookie challenge auto-escalated |
+| `T8 Wizard` | PASS | `tier2_browser` | `702 ms` | `1` vs `7` | 4-step wizard completed in 1 turn (7 actions) |
 
 ## Reproducing Locally
 
 ```powershell
 cargo build --release --bin browrust
-.\target\release\browrust.exe bench
-.\target\release\browrust.exe bench --json
+node scripts/bench_compare.mjs
+python scripts/render_charts.py
 ```

@@ -398,8 +398,11 @@ impl BrowserManager {
         .await
     }
 
-    /// Returns a session to the warm pool, or resets Chrome if the CDP transport disconnected.
+    /// Returns a session to the warm pool, evicting the oldest idle `BrowserContext`
+    /// once `MAX_ACTIVE_SESSIONS` is reached so abandoned tabs never bloat memory.
     pub async fn release_session(&self, session: BrowserSession, err: Option<&BrowError>) {
+        const MAX_ACTIVE_SESSIONS: usize = 4;
+
         let dead_transport = matches!(
             err,
             Some(BrowError::Cdp(msg)) if msg.contains("connection closed") || msg.contains("channel closed")
@@ -414,8 +417,24 @@ impl BrowserManager {
             }
             return;
         }
-        let mut state = self.state.lock().await;
-        state.sessions.insert(session.session_id.clone(), session);
+        let evicted = {
+            let mut state = self.state.lock().await;
+            state.sessions.insert(session.session_id.clone(), session);
+            if state.sessions.len() > MAX_ACTIVE_SESSIONS {
+                let oldest_key = state
+                    .sessions
+                    .iter()
+                    .min_by_key(|(_, s)| s.last_used)
+                    .map(|(k, _)| k.clone());
+                oldest_key.and_then(|k| state.sessions.remove(&k))
+            } else {
+                None
+            }
+        };
+        if let Some(old) = evicted {
+            debug!(session_id = %old.session_id, "evicting oldest idle BrowserContext");
+            old.close().await;
+        }
     }
 
     pub async fn close_session(&self, session_id: &str) {

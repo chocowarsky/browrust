@@ -484,6 +484,18 @@ pub async fn run_benchmark() -> anyhow::Result<BenchmarkReport> {
 
     let traps_total_wall_ms = traps_start.elapsed().as_millis() as u64;
 
+    // Close completed trap contexts so the 3-server concurrency measurement reflects
+    // 3 live MCP clients sharing 1 warm daemon + 1 warm Chrome tab (not 7 stale traps).
+    for tid in [
+        "trap-t2", "trap-t3", "trap-t4", "trap-t5", "trap-t6", "trap-t7", "trap-t8",
+    ] {
+        let _ = client
+            .send(&browrust_core::DaemonCommand::CloseSession {
+                session_id: tid.to_string(),
+            })
+            .await;
+    }
+
     // 6. Measure 3 concurrent MCP servers sharing the 1 warm daemon & 1 Chrome process.
     let mut mcp2 = spawn_mcp(&exe, &profile, state_dir.path())?;
     let mut mcp3 = spawn_mcp(&exe, &profile, state_dir.path())?;
