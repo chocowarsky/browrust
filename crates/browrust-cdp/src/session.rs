@@ -539,6 +539,25 @@ async fn create_isolated_session(
         let _ = transport
             .send_session(&cdp_session_id, "Page.bringToFront", json!({}))
             .await;
+        // Close the leftover default about:blank startup window so only 1 clean Chrome window shows.
+        if let Ok(targets_res) = transport.send("Target.getTargets", json!({})).await {
+            if let Some(infos) = targets_res.get("targetInfos").and_then(Value::as_array) {
+                for info in infos {
+                    let t_type = info.get("type").and_then(Value::as_str).unwrap_or("");
+                    let t_url = info.get("url").and_then(Value::as_str).unwrap_or("");
+                    let t_id = info.get("targetId").and_then(Value::as_str).unwrap_or("");
+                    if t_type == "page"
+                        && t_url == "about:blank"
+                        && !t_id.is_empty()
+                        && t_id != target_id
+                    {
+                        let _ = transport
+                            .send("Target.closeTarget", json!({ "targetId": t_id }))
+                            .await;
+                    }
+                }
+            }
+        }
     } else {
         let _ = transport
             .send_session(

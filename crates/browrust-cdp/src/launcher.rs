@@ -98,7 +98,8 @@ impl ChromeInstance {
         } else {
             cmd.arg("--headless=new")
                 .arg("--disable-gpu")
-                .arg("--disable-software-rasterizer");
+                .arg("--disable-software-rasterizer")
+                .arg("--disable-site-isolation-trials");
         }
 
         cmd.arg("--disable-extensions")
@@ -112,7 +113,6 @@ impl ChromeInstance {
             .arg("--disable-component-update")
             .arg("--disable-default-apps")
             .arg("--disable-domain-reliability")
-            .arg("--disable-site-isolation-trials")
             .arg("--renderer-process-limit=1")
             .arg("--js-flags=--max-old-space-size=128")
             .arg("--disable-features=AudioServiceOutOfProcess,IsolateOrigins,site-per-process,Translate,BackForwardCache,OptimizationHints,MediaRouter,DialMediaRouteProvider,CalculateNativeWinOcclusion,InterestFeedContentSuggestions,AutofillServerCommunication")
