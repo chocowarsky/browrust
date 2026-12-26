@@ -43,3 +43,12 @@
   4. Loopback & WebSocket scheme re-validation on `/json/version`'s `webSocketDebuggerUrl` for `--cdp-url`.
   5. OWASP LLM01:2025 / ASI01 `markdown_image_exfil` and `json_role_hijack` detection patterns.
 - **SonarQube / SonarCloud Remediation**: Resolved all 21 initial SonarCloud findings (`rust:S7493` async `tokio::fs` I/O across 5 files, `githubactions:S8233` job-scoped write permissions, `githubactions:S7637` SHA-pinned actions, `githubactions:S8549` `--locked` cargo builds, `shell:S6506` HTTPS-enforced `curl`, `javascript:S7773` `Number.parseInt`, `javascript:S4036` absolute Windows system binary paths).
+
+### Live SonarCloud Quality Gate (`chocowarsky_browrust`)
+- **Quality Gate**: **`OK`** (all 5 new-code conditions passed)
+- **Reliability**: **`A` (`1.0`)** — `0` bugs
+- **Security**: **`A` (`1.0`)** — `0` vulnerabilities, `0` security hotspots (`100.0%` reviewed)
+- **Maintainability**: **`A` (`1.0`)** — `0` code smells
+- **Duplicated Lines**: **`1.8%`** (`0.0%` on new code)
+- **Lines of Code (NCLOC)**: **`11,896`**
+- **Local Secrets Scan (`sonar analyze secrets`)**: **`0` secrets found** (`exit 0`)
