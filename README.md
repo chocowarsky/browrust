@@ -9,10 +9,11 @@
 Zero Node.js. Zero Playwright. Zero `unsafe` Rust. Persistent accounts. 2 frozen MCP tools.
 
 [![CI](https://github.com/chocowarsky/browrust/actions/workflows/ci.yml/badge.svg)](https://github.com/chocowarsky/browrust/actions/workflows/ci.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=chocowarsky_browrust&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=chocowarsky_browrust)
 [![Release](https://img.shields.io/github/v/release/chocowarsky/browrust?style=flat-square&color=f97316)](https://github.com/chocowarsky/browrust/releases)
 [![Rust](https://img.shields.io/badge/Rust-1.101%2B-orange?style=flat-square&logo=rust)](https://www.rust-lang.org/)
 [![Unsafe](https://img.shields.io/badge/unsafe-forbid-10b981?style=flat-square)](docs/security-audit.md)
-[![Tests](https://img.shields.io/badge/tests-32%2F32%20passed-10b981?style=flat-square)](docs/security-audit.md)
+[![Tests](https://img.shields.io/badge/tests-34%2F34%20passed-10b981?style=flat-square)](docs/security-audit.md)
 [![Traps](https://img.shields.io/badge/UI%20traps-8%2F8%20%C2%B7%200%20misclicks-f97316?style=flat-square)](docs/benchmarks.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 

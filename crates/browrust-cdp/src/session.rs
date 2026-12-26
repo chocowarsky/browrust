@@ -261,7 +261,7 @@ impl BrowserSession {
             .decode(&data_b64)
             .map_err(|e| BrowError::Parse(format!("invalid screenshot base64: {e}")))?;
 
-        std::fs::create_dir_all(&self.screenshot_dir)?;
+        tokio::fs::create_dir_all(&self.screenshot_dir).await?;
         let ts = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_millis());
@@ -275,7 +275,7 @@ impl BrowserSession {
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| format!("snap-{ts}"));
         let file_path = self.screenshot_dir.join(format!("{safe_name}.png"));
-        std::fs::write(&file_path, &bytes)?;
+        tokio::fs::write(&file_path, &bytes).await?;
 
         Ok((file_path.display().to_string(), data_b64))
     }

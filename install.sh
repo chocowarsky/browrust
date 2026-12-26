@@ -40,16 +40,16 @@ if [ -n "$ASSET" ]; then
     fi
 
     echo "==> Checking GitHub Releases ($API_URL)..."
-    if RELEASE_JSON="$(curl -fsSL -H "User-Agent: browrust-installer" "$API_URL" 2>/dev/null)"; then
+    if RELEASE_JSON="$(curl --proto '=https' --tlsv1.2 -fsSL -H "User-Agent: browrust-installer" "$API_URL" 2>/dev/null)"; then
         DL_URL="$(printf '%s' "$RELEASE_JSON" | tr ',' '\n' | grep "browser_download_url" | grep "$ASSET" | head -n1 | sed 's/.*"https:/https:/;s/".*//')"
         SUM_URL="$(printf '%s' "$RELEASE_JSON" | tr ',' '\n' | grep "browser_download_url" | grep "SHA256SUMS.txt" | head -n1 | sed 's/.*"https:/https:/;s/".*//')"
 
         if [ -n "$DL_URL" ]; then
             echo "    Downloading $ASSET..."
-            curl -fsSL "$DL_URL" -o "$TMP_DIR/$ASSET"
+            curl --proto '=https' --tlsv1.2 -fsSL "$DL_URL" -o "$TMP_DIR/$ASSET"
 
             if [ -n "$SUM_URL" ]; then
-                curl -fsSL "$SUM_URL" -o "$TMP_DIR/SHA256SUMS.txt"
+                curl --proto '=https' --tlsv1.2 -fsSL "$SUM_URL" -o "$TMP_DIR/SHA256SUMS.txt"
                 EXPECTED="$(grep "$ASSET" "$TMP_DIR/SHA256SUMS.txt" | head -n1 | awk '{print $1}')"
                 if [ -n "$EXPECTED" ]; then
                     if command -v sha256sum >/dev/null 2>&1; then

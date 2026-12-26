@@ -453,7 +453,7 @@ pub async fn run_daemon(config: DaemonConfig) -> Result<()> {
 
     idle_task.abort();
     state.browser.shutdown().await;
-    let _ = std::fs::remove_file(&ep_path);
+    let _ = tokio::fs::remove_file(&ep_path).await;
     Ok(())
 }
 

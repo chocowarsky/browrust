@@ -417,7 +417,9 @@ async fn execute_single_step(
                     format!("upload_file path does not exist or is not a file: '{file_path_raw}'"),
                 );
             }
-            let canonical = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+            let canonical = tokio::fs::canonicalize(path)
+                .await
+                .unwrap_or_else(|_| path.to_path_buf());
             if safe_mode {
                 // Re-check canonical path so symlinks pointing to `.env`, SSH keys, or Cookies are blocked.
                 if let Some(rule) = check_safe_upload_path(&canonical) {

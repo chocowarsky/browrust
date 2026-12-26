@@ -54,12 +54,16 @@ function ensurePlaywrightMcp() {
   return { cliPath: pkgPath, version: pkgJson.version };
 }
 
+const WIN_SYSTEM_ROOT = process.env.SystemRoot || "C:\\Windows";
+const WIN_POWERSHELL = path.join(WIN_SYSTEM_ROOT, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+const WIN_TASKKILL = path.join(WIN_SYSTEM_ROOT, "System32", "taskkill.exe");
+
 function startLocalServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       const urlPath = req.url || "/";
       if (urlPath.startsWith("/batch/")) {
-        const num = parseInt(urlPath.slice(7), 10) || 1;
+        const num = Number.parseInt(urlPath.slice(7), 10) || 1;
         const html = `<!doctype html><html><head><title>Batch Item ${num}</title></head><body><h1>Catalog Item ${num}</h1><p>Deterministic benchmark document #${num} served over loopback HTTP.</p><table><tr><th>SKU</th><th>Price</th></tr><tr><td>BR-${String(num).padStart(3, "0")}</td><td>$${num * 19}</td></tr></table><a href="/batch/1">Home</a></body></html>`;
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", ETag: `"batch-${num}-v1"` });
         res.end(html);
@@ -84,7 +88,7 @@ function killTree(pid) {
   if (!pid) return;
   try {
     if (process.platform === "win32") {
-      execFileSync("taskkill", ["/F", "/T", "/PID", String(pid)], { stdio: "ignore" });
+      execFileSync(WIN_TASKKILL, ["/F", "/T", "/PID", String(pid)], { stdio: "ignore" });
     } else {
       process.kill(pid, "SIGKILL");
     }
@@ -135,7 +139,7 @@ function measureProcessTrees(rootPids) {
       }
       @{ count = $cnt; workingSetMb = [math]::Round($ws / 1MB, 1); privateMb = [math]::Round($priv / 1MB, 1) } | ConvertTo-Json -Compress
     `;
-    const out = execFileSync("powershell", ["-NoProfile", "-Command", ps], { encoding: "utf8" }).trim();
+    const out = execFileSync(WIN_POWERSHELL, ["-NoProfile", "-Command", ps], { encoding: "utf8" }).trim();
     return JSON.parse(out);
   }
   return { count: valid.length, workingSetMb: 0, privateMb: 0 };
@@ -425,7 +429,7 @@ async function main() {
     throw new Error(`Release binary not found at ${BROWRUST_BIN}. Run cargo build --release first.`);
   }
   const pwInfo = ensurePlaywrightMcp();
-  const chromeVer = execFileSync("powershell", [
+  const chromeVer = execFileSync(WIN_POWERSHELL, [
     "-NoProfile",
     "-Command",
     `(Get-Item '${CHROME_PATH}').VersionInfo.ProductVersion`,

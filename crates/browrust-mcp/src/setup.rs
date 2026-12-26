@@ -256,7 +256,7 @@ pub async fn cmd_doctor(state_dir: &Path, profile: &str, json_out: bool) -> anyh
     let mut configured_clients = Vec::new();
     for t in ClientTarget::all() {
         if let Some(p) = client_config_path(*t) {
-            if let Ok(raw) = std::fs::read_to_string(&p) {
+            if let Ok(raw) = tokio::fs::read_to_string(&p).await {
                 if raw.contains("\"browrust\"") || raw.contains("[mcp_servers.browrust]") {
                     configured_clients.push(t.id().to_string());
                 }

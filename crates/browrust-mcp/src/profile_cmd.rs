@@ -108,15 +108,15 @@ pub async fn cmd_export_state(state_dir: &Path, name: &str, out: &Path) -> anyho
 
     if let Some(parent) = out.parent() {
         if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent)?;
+            tokio::fs::create_dir_all(parent).await?;
         }
     }
     let encoded = serde_json::to_string_pretty(&state)?;
-    std::fs::write(out, encoded)?;
+    tokio::fs::write(out, encoded).await?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let _ = std::fs::set_permissions(out, std::fs::Permissions::from_mode(0o600));
+        let _ = tokio::fs::set_permissions(out, std::fs::Permissions::from_mode(0o600)).await;
     }
 
     let count = state
@@ -133,7 +133,7 @@ pub async fn cmd_export_state(state_dir: &Path, name: &str, out: &Path) -> anyho
 
 /// Imports Playwright-compatible `storageState` cookies into a persistent profile.
 pub async fn cmd_import_state(state_dir: &Path, name: &str, input: &Path) -> anyhow::Result<()> {
-    let raw = std::fs::read_to_string(input)?;
+    let raw = tokio::fs::read_to_string(input).await?;
     let state: serde_json::Value = serde_json::from_str(&raw)?;
 
     let mgr = ProfileManager::new(state_dir.join("profiles"));

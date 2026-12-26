@@ -353,7 +353,7 @@ def render_security_scorecard() -> str:
     by = 540
     out.append(f'<line x1="46" y1="{by - 12}" x2="{w - 46}" y2="{by - 12}" stroke="{BORDER}" stroke-width="1"/>')
     badges = [
-        ("32 / 32", "Unit + Adversarial + E2E tests", EMERALD),
+        ("34 / 34", "Unit + Adversarial + E2E tests", EMERALD),
         ("0", "Clippy warnings (-D warnings)", TEXT),
         ("0", "SonarQube secrets found", EMERALD),
         ("0", "Unsafe Rust blocks", ORANGE),
