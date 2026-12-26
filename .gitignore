@@ -8,5 +8,5 @@ daemon.json
 *.pid
 .DS_Store
 Thumbs.db
-bench-results.json
+/bench-results.json
 .scannerwork/
