@@ -94,6 +94,17 @@ impl SsrfGuard {
         }
     }
 
+    /// Parses, validates syntax/policy, AND resolves DNS to reject split-answer rebinding
+    /// and wildcard-DNS SSRF tricks (e.g. `169.254.169.254.nip.io`, `localtest.me`).
+    pub async fn validate_url_with_dns(&self, raw_url: &str) -> Result<Url> {
+        let url = self.validate_url(raw_url)?;
+        if let Some(Host::Domain(domain)) = url.host() {
+            let port = url.port_or_known_default().unwrap_or(80);
+            self.resolve_and_validate(domain, port).await?;
+        }
+        Ok(url)
+    }
+
     /// Validates a domain name (blocking cloud metadata hostnames and disguised numeric IP literals).
     pub fn validate_domain(&self, domain: &str, url_ctx: &str) -> Result<()> {
         let lower = domain.trim_end_matches('.').to_ascii_lowercase();
@@ -377,5 +388,28 @@ mod tests {
             .validate_url("http://169.254.169.254/latest/meta-data/")
             .is_err());
         assert!(local.validate_url("http://10.0.0.1/").is_err());
+    }
+
+    #[tokio::test]
+    async fn validate_url_with_dns_enforces_loopback_policy() {
+        let strict = SsrfGuard::new(SsrfPolicy::default());
+        assert!(strict
+            .validate_url_with_dns("http://localhost/")
+            .await
+            .is_err());
+        assert!(strict
+            .validate_url_with_dns("http://169.254.169.254/")
+            .await
+            .is_err());
+
+        let local = SsrfGuard::new(SsrfPolicy::default().with_loopback(true));
+        assert!(local
+            .validate_url_with_dns("http://localhost:8080/")
+            .await
+            .is_ok());
+        assert!(local
+            .validate_url_with_dns("http://169.254.169.254/")
+            .await
+            .is_err());
     }
 }

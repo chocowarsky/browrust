@@ -84,9 +84,14 @@ const FORBIDDEN_UPLOAD_SEGMENTS: &[&str] = &[
 
 const FORBIDDEN_UPLOAD_EXTENSIONS: &[&str] = &[".pem", ".key", ".pfx", ".p12"];
 
-/// Returns the matched sensitive rule if `path` looks like a secret, key, or browser credential file.
+/// Returns the matched sensitive rule if `path` looks like a secret, key, browser credential file,
+/// or Windows UNC/network path (which can leak NetNTLMv2 hashes via SMB).
 #[must_use]
 pub fn check_safe_upload_path(path: &std::path::Path) -> Option<&'static str> {
+    let raw = path.to_string_lossy();
+    if raw.starts_with("\\\\") || raw.starts_with("//") {
+        return Some("UNC/network path (NTLM leak risk)");
+    }
     if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
         let lower = name.to_ascii_lowercase();
         for ext in FORBIDDEN_UPLOAD_EXTENSIONS {
@@ -102,6 +107,15 @@ pub fn check_safe_upload_path(path: &std::path::Path) -> Option<&'static str> {
         }
     }
     for comp in path.components() {
+        #[cfg(windows)]
+        if let std::path::Component::Prefix(prefix) = comp {
+            if matches!(
+                prefix.kind(),
+                std::path::Prefix::UNC(_, _) | std::path::Prefix::VerbatimUNC(_, _)
+            ) {
+                return Some("UNC/network path (NTLM leak risk)");
+            }
+        }
         let s = comp.as_os_str().to_string_lossy().to_ascii_lowercase();
         for rule in FORBIDDEN_UPLOAD_SEGMENTS {
             if s == *rule {
@@ -144,5 +158,7 @@ mod tests {
         assert!(check_safe_upload_path(Path::new("/chrome/Default/Network/Cookies")).is_some());
         assert!(check_safe_upload_path(Path::new("/cfg/mcp_config.json")).is_some());
         assert!(check_safe_upload_path(Path::new("/cfg/daemon.json")).is_some());
+        assert!(check_safe_upload_path(Path::new(r"\\attacker.example\share\file.txt")).is_some());
+        assert!(check_safe_upload_path(Path::new("//attacker.example/share/file.txt")).is_some());
     }
 }

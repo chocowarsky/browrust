@@ -388,11 +388,21 @@ impl HttpEngine {
         use_delta: bool,
         duration_ms: u64,
     ) -> FetchOutcome {
-        let extracted = extract_html(body, final_url);
+        let mut extracted = extract_html(body, final_url);
+        extracted.title = SecretRedactor::redact_text(&extracted.title);
+        extracted.canonical_url = extracted
+            .canonical_url
+            .map(|u| SecretRedactor::redact_url(&u));
+        for el in &mut extracted.interactive {
+            el.name = SecretRedactor::redact_text(&el.name);
+            el.value = el.value.take().map(|v| SecretRedactor::redact_text(&v));
+            el.href = el.href.take().map(|h| SecretRedactor::redact_url(&h));
+        }
+
         let decision =
             EscalationDetector::evaluate_with_url(status, body, &extracted, Some(final_url));
 
-        let formatted = extracted.format_for_mode(mode);
+        let formatted = SecretRedactor::redact_text(&extracted.format_for_mode(mode));
         let sanitized = self.sanitizer.sanitize(&formatted);
         let delta =
             self.delta

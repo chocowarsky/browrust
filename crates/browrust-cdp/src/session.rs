@@ -98,7 +98,7 @@ impl BrowserSession {
         let parsed = if url == "about:blank" || url.is_empty() {
             None
         } else {
-            let p = ssrf.validate_url(url)?;
+            let p = ssrf.validate_url_with_dns(url).await?;
             scope.check_url(&p)?;
             Some(p)
         };
@@ -318,7 +318,7 @@ impl BrowserSession {
         use_delta: bool,
     ) -> Result<PageResult> {
         let start = Instant::now();
-        let parsed = ssrf.validate_url(url)?;
+        let parsed = ssrf.validate_url_with_dns(url).await?;
         scope.check_url(&parsed)?;
 
         self.last_used = Instant::now();
@@ -437,8 +437,25 @@ impl BrowserSession {
             .cloned()
             .ok_or_else(|| BrowError::Cdp("DOM extract returned empty value".to_string()))?;
 
-        let payload: DomExtractPayload = serde_json::from_value(value)
+        let mut payload: DomExtractPayload = serde_json::from_value(value)
             .map_err(|e| BrowError::Parse(format!("failed to decode DOM extract payload: {e}")))?;
+
+        // Symmetrically scrub secrets from DOM fields, interactive refs, URLs, and structured JSON.
+        payload.title = SecretRedactor::redact_text(&payload.title);
+        payload.canonical_url = payload
+            .canonical_url
+            .map(|u| SecretRedactor::redact_url(&u));
+        for el in &mut payload.interactive {
+            el.name = SecretRedactor::redact_text(&el.name);
+            el.value = el.value.take().map(|v| SecretRedactor::redact_text(&v));
+            el.href = el.href.take().map(|h| SecretRedactor::redact_url(&h));
+        }
+        payload.structured_json = payload.structured_json.and_then(|val| {
+            serde_json::to_string(&val)
+                .ok()
+                .map(|s| SecretRedactor::redact_text(&s))
+                .and_then(|s| serde_json::from_str(&s).ok())
+        });
 
         let diagnostics = if include_diagnostics || mode == BrowseMode::Diagnostics {
             self.read_diagnostics()
@@ -470,7 +487,8 @@ impl BrowserSession {
             format_dom_payload(&payload, mode)
         };
 
-        let sanitized = sanitizer.sanitize(&formatted);
+        let redacted = SecretRedactor::redact_text(&formatted);
+        let sanitized = sanitizer.sanitize(&redacted);
         let delta_res =
             delta.compute_and_update(&self.session_id, &payload.url, &sanitized.text, use_delta);
         let wrapped = sanitizer.wrap_untrusted(&delta_res.text);
@@ -1061,7 +1079,7 @@ async fn create_tab_slot(
                                 let allowed = if req_url.starts_with("about:") {
                                     true
                                 } else {
-                                    match ssrf_c.validate_url(&req_url) {
+                                    match ssrf_c.validate_url_with_dns(&req_url).await {
                                         Ok(parsed) => scope_c.check_url(&parsed).is_ok(),
                                         Err(_) => false,
                                     }
@@ -1247,7 +1265,9 @@ async fn create_tab_slot(
             json!({
                 "patterns": [
                     { "urlPattern": "http://*", "requestStage": "Request" },
-                    { "urlPattern": "https://*", "requestStage": "Request" }
+                    { "urlPattern": "https://*", "requestStage": "Request" },
+                    { "urlPattern": "file://*", "requestStage": "Request" },
+                    { "urlPattern": "ftp://*", "requestStage": "Request" }
                 ]
             }),
         )

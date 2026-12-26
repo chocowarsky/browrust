@@ -214,8 +214,14 @@ pub const DOM_EXTRACT_JS: &str = r#"(() => {
         name = name.replace(/\s+/g, ' ').trim().slice(0, 80);
         const href = tag === 'A' && el.href && !el.href.startsWith('javascript:') ? el.href : null;
         let value = null;
+        const autoComp = (el.getAttribute('autocomplete') || '').toLowerCase();
+        const identLower = ((el.getAttribute('name') || '') + ' ' + (el.id || '')).toLowerCase();
+        const isSensitiveField = inputType === 'password'
+          || autoComp.includes('password')
+          || autoComp.includes('one-time-code')
+          || /(token|secret|api[_-]?key|passwd|otp|totp|2fa)/.test(identLower);
         if (tag === 'INPUT' || tag === 'TEXTAREA') {
-          if (inputType !== 'password') value = (el.value || '').slice(0, 60);
+          if (!isSensitiveField) value = (el.value || '').slice(0, 60);
         } else if (tag === 'SELECT') {
           value = (el.value || '').slice(0, 60);
         } else if (editable) {

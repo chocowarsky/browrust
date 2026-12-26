@@ -55,7 +55,7 @@ async fn execute_single_step(
                     "navigate requires 'value' or 'target' URL".to_string(),
                 );
             };
-            let parsed = match ssrf.validate_url(url) {
+            let parsed = match ssrf.validate_url_with_dns(url).await {
                 Ok(u) => u,
                 Err(e) => return (false, e.to_string()),
             };
@@ -391,6 +391,15 @@ async fn execute_single_step(
                     "upload_file requires 'value' (file path)".to_string(),
                 );
             };
+            // Always reject Windows UNC / network paths (SMB NetNTLMv2 leak risk).
+            if file_path_raw.starts_with("\\\\") || file_path_raw.starts_with("//") {
+                return (
+                    false,
+                    format!(
+                        "Blocked upload_file for UNC/network path '{file_path_raw}' (NTLM leak risk)"
+                    ),
+                );
+            }
             let path = Path::new(file_path_raw);
             if safe_mode {
                 if let Some(rule) = check_safe_upload_path(path) {
@@ -408,10 +417,20 @@ async fn execute_single_step(
                     format!("upload_file path does not exist or is not a file: '{file_path_raw}'"),
                 );
             }
-            let abs_path = std::fs::canonicalize(path)
-                .unwrap_or_else(|_| path.to_path_buf())
-                .display()
-                .to_string();
+            let canonical = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+            if safe_mode {
+                // Re-check canonical path so symlinks pointing to `.env`, SSH keys, or Cookies are blocked.
+                if let Some(rule) = check_safe_upload_path(&canonical) {
+                    return (
+                        false,
+                        format!(
+                            "Safe mode blocked upload_file symlink target '{}' (matched '{rule}')",
+                            canonical.display()
+                        ),
+                    );
+                }
+            }
+            let abs_path = canonical.display().to_string();
             let selector = target_to_selector(target);
             let doc = match session
                 .transport

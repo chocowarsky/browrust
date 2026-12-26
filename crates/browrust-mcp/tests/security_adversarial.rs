@@ -290,6 +290,69 @@ async fn daemon_rejects_unauthenticated_and_enforces_safe_mode() {
         .expect("browse response");
     assert!(ssrf_via_daemon.pages[0].error.is_some());
 
+    // Confirm UNC/network path upload is blocked (prevents SMB NetNTLMv2 leak).
+    let unc_upload = client
+        .interact(InteractRequest {
+            session_id: "sm-test".to_string(),
+            url: None,
+            actions: vec![ActionStep {
+                action: ActionKind::UploadFile,
+                target: Some("#file-in".to_string()),
+                value: Some(r"\\attacker.example\share\a.txt".to_string()),
+                amount: None,
+                checked: None,
+            }],
+            delta: false,
+            safe_mode: None,
+            include_diagnostics: false,
+        })
+        .await
+        .expect("unc upload response");
+    assert_eq!(unc_upload.steps_succeeded, 0);
+    assert!(unc_upload.action_logs[0].message.contains("UNC/network"));
+
+    // Confirm Tier 2 Chrome DOM extraction redacts JWTs, AWS keys, GitHub tokens, and query tokens.
+    let secret_html = r#"<!doctype html><html><head><title>Token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signaturevalue12345</title></head><body><p>AKIAIOSFODNN7EXAMPLE ghp_1234567890abcdefghijklmnop</p><a href="https://example.com/cb?access_token=topsecret999&ok=1">link</a></body></html>"#;
+    let secret_listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind secret fixture");
+    let secret_port = secret_listener.local_addr().expect("addr").port();
+    let secret_srv = tokio::spawn(async move {
+        if let Ok((mut s, _)) = secret_listener.accept().await {
+            use tokio::io::{AsyncReadExt, AsyncWriteExt};
+            let mut buf = [0u8; 2048];
+            let _ = s.read(&mut buf).await;
+            let resp = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{secret_html}",
+                secret_html.len()
+            );
+            let _ = s.write_all(resp.as_bytes()).await;
+        }
+    });
+    let dom_secret_res = client
+        .browse(BrowseRequest {
+            urls: vec![format!("http://127.0.0.1:{secret_port}/secret")],
+            session_id: "sm-secrets".to_string(),
+            mode: BrowseMode::Semantic,
+            force_browser: true,
+            delta: false,
+            cache: false,
+            include_raw_headers: false,
+            include_diagnostics: false,
+        })
+        .await
+        .expect("dom secret browse");
+    let dom_page = &dom_secret_res.pages[0];
+    assert!(!dom_page.title.contains("signaturevalue12345"));
+    assert!(!dom_page.content.contains("AKIAIOSFODNN7EXAMPLE"));
+    assert!(!dom_page.content.contains("ghp_1234567890"));
+    assert!(!dom_page.content.contains("topsecret999"));
+    assert!(dom_page.interactive.iter().all(|el| el
+        .href
+        .as_deref()
+        .is_none_or(|h| !h.contains("topsecret999"))));
+    secret_srv.abort();
+
     let _ = client.shutdown().await;
     let _ = daemon_task.await;
     trap.stop().await;

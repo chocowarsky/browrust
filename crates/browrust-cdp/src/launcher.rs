@@ -333,9 +333,16 @@ pub async fn launch_login_window(user_data_dir: &Path, initial_url: &str) -> Res
     Ok(())
 }
 
-async fn resolve_cdp_ws_url(raw: &str) -> Result<String> {
+fn validate_loopback_cdp_url(raw: &str, allowed_schemes: &[&str]) -> Result<Url> {
     let parsed = Url::parse(raw.trim())
         .map_err(|e| BrowError::InvalidUrl(raw.to_string(), e.to_string()))?;
+
+    if !allowed_schemes.contains(&parsed.scheme()) {
+        return Err(BrowError::InvalidUrl(
+            raw.to_string(),
+            format!("unsupported CDP scheme '{}'", parsed.scheme()),
+        ));
+    }
 
     let host = parsed.host_str().unwrap_or("").to_ascii_lowercase();
     let allow_remote = std::env::var("BROWRUST_ALLOW_REMOTE_CDP").as_deref() == Ok("1");
@@ -347,6 +354,12 @@ async fn resolve_cdp_ws_url(raw: &str) -> Result<String> {
                 .to_string(),
         });
     }
+    Ok(parsed)
+}
+
+async fn resolve_cdp_ws_url(raw: &str) -> Result<String> {
+    let parsed = validate_loopback_cdp_url(raw, &["ws", "wss", "http"])?;
+    let host = parsed.host_str().unwrap_or("").to_ascii_lowercase();
 
     match parsed.scheme() {
         "ws" | "wss" => Ok(parsed.as_str().to_string()),
@@ -381,12 +394,15 @@ async fn resolve_cdp_ws_url(raw: &str) -> Result<String> {
                 .ok_or_else(|| BrowError::Cdp("invalid HTTP response from CDP endpoint".into()))?;
             let v: Value = serde_json::from_str(body.trim())
                 .map_err(|e| BrowError::Cdp(format!("invalid /json/version JSON: {e}")))?;
-            v.get("webSocketDebuggerUrl")
+            let ws_raw = v
+                .get("webSocketDebuggerUrl")
                 .and_then(Value::as_str)
-                .map(str::to_string)
                 .ok_or_else(|| {
                     BrowError::Cdp("missing webSocketDebuggerUrl in /json/version".into())
-                })
+                })?;
+            // Re-validate the returned WebSocket URL against loopback & scheme rules.
+            let validated_ws = validate_loopback_cdp_url(ws_raw, &["ws", "wss"])?;
+            Ok(validated_ws.as_str().to_string())
         }
         other => Err(BrowError::InvalidUrl(
             raw.to_string(),
@@ -421,4 +437,27 @@ async fn read_ws_url(stderr: tokio::process::ChildStderr) -> Result<String> {
         "Chrome exited before exposing DevTools WebSocket. stderr: {}",
         captured.join(" | ")
     )))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_non_loopback_and_bad_scheme_cdp_urls() {
+        assert!(
+            validate_loopback_cdp_url("http://evil.example:9222", &["ws", "wss", "http"]).is_err()
+        );
+        assert!(
+            validate_loopback_cdp_url("ws://169.254.169.254:9222/devtools", &["ws", "wss"])
+                .is_err()
+        );
+        assert!(validate_loopback_cdp_url("file:///etc/passwd", &["ws", "wss", "http"]).is_err());
+        assert!(validate_loopback_cdp_url("http://127.0.0.1:9222", &["ws", "wss", "http"]).is_ok());
+        assert!(validate_loopback_cdp_url(
+            "ws://localhost:9222/devtools/browser/abc",
+            &["ws", "wss"]
+        )
+        .is_ok());
+    }
 }
