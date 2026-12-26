@@ -1,0 +1,24 @@
+[package]
+name = "browrust-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "browrust"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+browrust-cdp.workspace = true
+browrust-core.workspace = true
+browrust-daemon.workspace = true
+browrust-http.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sysinfo.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

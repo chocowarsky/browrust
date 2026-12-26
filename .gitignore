@@ -1,0 +1,12 @@
+/target/
+**/*.rs.bk
+*.pdb
+*.log
+.env
+.env.*
+daemon.json
+*.pid
+.DS_Store
+Thumbs.db
+bench-results.json
+.scannerwork/
