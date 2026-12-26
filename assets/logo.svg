@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="browrust logo">
+  <defs>
+    <linearGradient id="br-orange" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <linearGradient id="br-slate" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <!-- Browser frame with ~11% transparent margin -->
+  <rect x="28" y="40" width="200" height="176" rx="28" fill="url(#br-slate)" stroke="url(#br-orange)" stroke-width="10"/>
+  <!-- Top bar divider -->
+  <line x1="28" y1="88" x2="228" y2="88" stroke="#334155" stroke-width="6"/>
+  <!-- Window dots -->
+  <circle cx="62" cy="64" r="7" fill="#f97316"/>
+  <circle cx="86" cy="64" r="7" fill="#94a3b8"/>
+  <circle cx="110" cy="64" r="7" fill="#475569"/>
+  <!-- Address pill -->
+  <rect x="130" y="56" width="76" height="16" rx="8" fill="#334155"/>
+  <!-- Adaptive lightning-bolt / pointer glyph -->
+  <path d="M138 106 L96 156 H128 L116 198 L162 144 H130 Z" fill="url(#br-orange)" stroke="#fff7ed" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Left & right minimalist claw brackets -->
+  <path d="M68 124 L52 152 L68 180" fill="none" stroke="#94a3b8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M188 124 L204 152 L188 180" fill="none" stroke="#94a3b8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

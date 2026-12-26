@@ -15,6 +15,7 @@ browrust-core.workspace = true
 browrust-daemon.workspace = true
 browrust-http.workspace = true
 clap.workspace = true
+dirs.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sysinfo.workspace = true

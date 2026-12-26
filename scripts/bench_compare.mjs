@@ -307,7 +307,7 @@ async function benchmarkBrowrust(baseUrl) {
 
     return {
       engine: "browrust",
-      version: "0.1.0",
+      version: "0.2.0",
       startup_initialize_ms: Number(median(startups).toFixed(1)),
       idle_server_ws_mb: idleMem.workingSetMb,
       idle_server_priv_mb: idleMem.privateMb,
@@ -431,7 +431,7 @@ async function main() {
     `(Get-Item '${CHROME_PATH}').VersionInfo.ProductVersion`,
   ], { encoding: "utf8" }).trim();
 
-  console.log(`Benchmarking browrust 0.1.0 vs @playwright/mcp ${pwInfo.version} (Chrome ${chromeVer})...`);
+  console.log(`Benchmarking browrust 0.2.0 vs @playwright/mcp ${pwInfo.version} (Chrome ${chromeVer})...`);
   const { server, baseUrl } = await startLocalServer();
   try {
     const browrust = await benchmarkBrowrust(baseUrl);

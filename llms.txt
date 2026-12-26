@@ -1,0 +1,23 @@
+# browrust
+
+> Security-hardened, 3-tier adaptive Rust MCP browser engine for AI agents. Zero Node.js, zero Playwright, zero `unsafe` Rust. Exposes exactly 2 frozen MCP tools (`browse`, `interact`) with persistent profiles, multimodal PNG screenshots, multi-tab control, console/network diagnostics, and strict SSRF/prompt-injection/safe-mode defenses.
+
+## Install (1 command)
+- Windows (PowerShell): `irm https://raw.githubusercontent.com/chocowarsky/browrust/main/install.ps1 | iex`
+- macOS / Linux: `curl -fsSL https://raw.githubusercontent.com/chocowarsky/browrust/main/install.sh | sh`
+- From source (Rust): `cargo install --git https://github.com/chocowarsky/browrust --bin browrust && browrust setup --client auto && browrust doctor`
+
+## Key Docs
+- [AI_INSTALL.md](https://raw.githubusercontent.com/chocowarsky/browrust/main/AI_INSTALL.md): Step-by-step automated install & MCP wiring guide for AI agents.
+- [skills/browrust/SKILL.md](https://raw.githubusercontent.com/chocowarsky/browrust/main/skills/browrust/SKILL.md): Agent skill teaching optimal `browse`/`interact` usage and HITL login handoff.
+- [README.md](https://raw.githubusercontent.com/chocowarsky/browrust/main/README.md): Overview, benchmarks, competitor matrix, persistent profiles, CLI reference.
+- [docs/architecture.md](https://raw.githubusercontent.com/chocowarsky/browrust/main/docs/architecture.md): 3-tier router, shared warm daemon, CDP session design.
+- [docs/benchmarks.md](https://raw.githubusercontent.com/chocowarsky/browrust/main/docs/benchmarks.md): Head-to-head benchmark methodology vs `@playwright/mcp`.
+- [docs/security-audit.md](https://raw.githubusercontent.com/chocowarsky/browrust/main/docs/security-audit.md): SSRF, scope gate, prompt-injection, upload-path, and cookie isolation guarantees.
+
+## Essential Commands
+- `browrust setup --client auto`: Auto-detect AI clients (Antigravity, Claude Code, Claude Desktop, Cursor, Windsurf, Gemini CLI, Codex), wire MCP config, and install `SKILL.md`.
+- `browrust doctor`: Verify binary, Chrome availability, MCP stdio handshake, daemon, and configured clients.
+- `browrust profile create <name>`: Create a persistent browser profile.
+- `browrust profile login <name> [url]`: Open a clean visible Chrome window so the owner signs in once (Google/GitHub/etc.).
+- `browrust mcp --safe-mode --persist --profile <name>`: Run the MCP server reusing saved cookies safely.

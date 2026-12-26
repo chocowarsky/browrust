@@ -110,6 +110,7 @@ pub async fn run_live_demo(
                     &sanitizer,
                     BrowseMode::Semantic,
                     false,
+                    false,
                     Instant::now(),
                 )
                 .await?;
@@ -159,6 +160,7 @@ pub async fn run_live_demo(
                     &delta,
                     &sanitizer,
                     BrowseMode::Semantic,
+                    false,
                     false,
                     Instant::now(),
                 )

@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 620" width="1040" height="620" role="img" aria-label="browrust v0.2.0 Competitive Landscape Matrix">
+  <title>browrust v0.2.0 Competitive Landscape Matrix</title>
+  <defs>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#fb923c"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#15171d"/>
+      <stop offset="100%" stop-color="#101216"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1040" height="620" rx="18" fill="url(#cardGrad)" stroke="#242833" stroke-width="1.5"/>
+
+<text x="46" y="48" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13.5">Feature &amp; architecture comparison · AI-agent native browser engines (2026 ecosystem)</text>
+<text x="46" y="102" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="38" font-weight="800" letter-spacing="-0.9">Why <tspan fill="#f97316">browrust v0.2.0</tspan> stands out</text>
+<text x="46" y="130" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="14.5">The only pure-Rust engine combining 3-tier HTTP→SSR→CDP routing, persistent profiles, 2 frozen MCP tools, and BugHunter-grade hardening.</text>
+<rect x="304" y="148" width="108" height="398" rx="10" fill="rgba(249,115,22,0.14)" stroke="rgba(249,115,22,0.38)" stroke-width="1"/>
+<text x="46" y="172" text-anchor="start" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">CAPABILITY</text>
+<text x="358" y="172" text-anchor="middle" fill="#fb923c" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="800">browrust</text>
+<text x="476" y="172" text-anchor="middle" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">agent-browser</text>
+<text x="594" y="172" text-anchor="middle" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">Playwright</text>
+<text x="712" y="172" text-anchor="middle" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">DevTools MCP</text>
+<text x="826" y="172" text-anchor="middle" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">PinchTab</text>
+<text x="936" y="172" text-anchor="middle" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">Lightpanda</text>
+<line x1="46" y1="184" x2="994" y2="184" stroke="#242833" stroke-width="1"/>
+<text x="46" y="211" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">Core language</text>
+<text x="358" y="211" text-anchor="middle" fill="#fb923c" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">Rust</text>
+<text x="476" y="211" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500">Rust/TS</text>
+<text x="594" y="211" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500">Node.js</text>
+<text x="712" y="211" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500">Node.js</text>
+<text x="826" y="211" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500">Go</text>
+<text x="936" y="211" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500">Zig</text>
+<line x1="46" y1="259" x2="994" y2="259" stroke="#1e222b" stroke-width="1"/>
+<text x="46" y="246" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">3-tier HTTP→SSR→CDP</text>
+<rect x="334" y="232" width="48" height="20" rx="10" fill="rgba(16,185,129,0.13)"/>
+<text x="358" y="246" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">✓</text>
+<text x="476" y="246" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="594" y="246" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="712" y="246" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="826" y="246" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="936" y="246" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="46" y="281" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">Frozen 2-tool MCP</text>
+<rect x="334" y="267" width="48" height="20" rx="10" fill="rgba(16,185,129,0.13)"/>
+<text x="358" y="281" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">✓</text>
+<text x="476" y="281" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="594" y="281" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500">25 tools</text>
+<text x="712" y="281" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500">26+ tools</text>
+<rect x="798" y="267" width="56" height="20" rx="10" fill="rgba(245,158,11,0.12)"/>
+<text x="826" y="281" text-anchor="middle" fill="#f59e0b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">~</text>
+<rect x="908" y="267" width="56" height="20" rx="10" fill="rgba(245,158,11,0.12)"/>
+<text x="936" y="281" text-anchor="middle" fill="#f59e0b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">~</text>
+<line x1="46" y1="329" x2="994" y2="329" stroke="#1e222b" stroke-width="1"/>
+<text x="46" y="316" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">Persistent profiles / cookies</text>
+<rect x="334" y="302" width="48" height="20" rx="10" fill="rgba(16,185,129,0.13)"/>
+<text x="358" y="316" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">✓</text>
+<rect x="452" y="302" width="48" height="20" rx="10" fill="rgba(16,185,129,0.13)"/>
+<text x="476" y="316" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">✓</text>
+<rect x="566" y="302" width="56" height="20" rx="10" fill="rgba(245,158,11,0.12)"/>
+<text x="594" y="316" text-anchor="middle" fill="#f59e0b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">~</text>
+<text x="712" y="316" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="500">attach</text>
+<rect x="802" y="302" width="48" height="20" rx="10" fill="rgba(16,185,129,0.13)"/>
+<text x="826" y="316" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">✓</text>
+<text x="936" y="316" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="46" y="351" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">One-command profile login</text>
+<rect x="334" y="337" width="48" height="20" rx="10" fill="rgba(16,185,129,0.13)"/>
+<text x="358" y="351" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">✓</text>
+<rect x="448" y="337" width="56" height="20" rx="10" fill="rgba(245,158,11,0.12)"/>
+<text x="476" y="351" text-anchor="middle" fill="#f59e0b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">~</text>
+<text x="594" y="351" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="712" y="351" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="826" y="351" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="936" y="351" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<line x1="46" y1="399" x2="994" y2="399" stroke="#1e222b" stroke-width="1"/>
+<text x="46" y="386" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">SSRF / DNS rebind guard</text>
+<rect x="334" y="372" width="48" height="20" rx="10" fill="rgba(16,185,129,0.13)"/>
+<text x="358" y="386" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">✓</text>
+<text x="476" y="386" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="594" y="386" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="712" y="386" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="826" y="386" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="936" y="386" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="46" y="421" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">Prompt-injection &amp; secret scrub</text>
+<rect x="334" y="407" width="48" height="20" rx="10" fill="rgba(16,185,129,0.13)"/>
+<text x="358" y="421" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">✓</text>
+<text x="476" y="421" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="594" y="421" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="712" y="421" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="826" y="421" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="936" y="421" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<line x1="46" y1="469" x2="994" y2="469" stroke="#1e222b" stroke-width="1"/>
+<text x="46" y="456" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">Safe-mode clicks + uploads</text>
+<rect x="334" y="442" width="48" height="20" rx="10" fill="rgba(16,185,129,0.13)"/>
+<text x="358" y="456" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">✓</text>
+<text x="476" y="456" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="594" y="456" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="712" y="456" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="826" y="456" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="936" y="456" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="46" y="491" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">Multimodal PNG + diagnostics</text>
+<rect x="334" y="477" width="48" height="20" rx="10" fill="rgba(16,185,129,0.13)"/>
+<text x="358" y="491" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">✓</text>
+<rect x="452" y="477" width="48" height="20" rx="10" fill="rgba(16,185,129,0.13)"/>
+<text x="476" y="491" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">✓</text>
+<rect x="570" y="477" width="48" height="20" rx="10" fill="rgba(16,185,129,0.13)"/>
+<text x="594" y="491" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">✓</text>
+<rect x="688" y="477" width="48" height="20" rx="10" fill="rgba(16,185,129,0.13)"/>
+<text x="712" y="491" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">✓</text>
+<rect x="798" y="477" width="56" height="20" rx="10" fill="rgba(245,158,11,0.12)"/>
+<text x="826" y="491" text-anchor="middle" fill="#f59e0b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">~</text>
+<text x="936" y="491" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<line x1="46" y1="539" x2="994" y2="539" stroke="#1e222b" stroke-width="1"/>
+<text x="46" y="526" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">1-link AI setup + doctor</text>
+<rect x="334" y="512" width="48" height="20" rx="10" fill="rgba(16,185,129,0.13)"/>
+<text x="358" y="526" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">✓</text>
+<rect x="448" y="512" width="56" height="20" rx="10" fill="rgba(245,158,11,0.12)"/>
+<text x="476" y="526" text-anchor="middle" fill="#f59e0b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">~</text>
+<text x="594" y="526" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="712" y="526" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="826" y="526" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="936" y="526" text-anchor="middle" fill="#64748b" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">—</text>
+<text x="46" y="596" fill="#64748b" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif" font-size="11">Legend: ✓ built-in default · ~ partial / flag-only · — not provided natively · Snapshot of public open-source capabilities as of 2026.</text>
+</svg>

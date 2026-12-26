@@ -1,6 +1,6 @@
-# `browrust` Architecture
+# `browrust` Architecture (`v0.2.0`)
 
-`browrust` is a security-hardened, 3-tier adaptive Rust MCP browser engine designed for AI agents.
+`browrust` is a security-hardened, 3-tier adaptive Rust MCP browser engine designed for AI agents, supporting both ephemeral isolated sessions and persistent logged-in browser profiles.
 
 ## System Topology
 
@@ -22,10 +22,10 @@ flowchart LR
         T2["Tier 2: Direct CDP (tokio-tungstenite)"]
     end
 
-    subgraph Chrome["1 Shared Headless Chrome"]
-        C1["BrowserContext (session A)"]
-        C2["BrowserContext (session B)"]
-        C3["BrowserContext (session C)"]
+    subgraph Chrome["1 Shared Chrome (Persistent Profile or Ephemeral)"]
+        C1["Default Context (persisted cookies/logins)"]
+        C2["BrowserContext (incognito: session)"]
+        C3["Multi-tab slots + Diagnostics + Dialog guard"]
     end
 
     M1 --> AUTH
@@ -34,7 +34,7 @@ flowchart LR
     AUTH --> ROUTER
     ROUTER --> T0
     T0 --> T1
-    ROUTER -->|SPA / 403 / JS wall| T2
+    ROUTER -->|SPA / 401 / 403 / JS wall| T2
     T0 --> SAN
     T1 --> SAN
     T2 --> SAN
@@ -48,27 +48,33 @@ flowchart LR
 
 | Crate | Responsibility |
 | --- | --- |
-| `browrust-core` | Domain types, `SsrfGuard`, deny-wins `ScopeGate`, `ContentSanitizer`, `SecretRedactor`, HTML5 semantic & Tier 1 SSR extraction, `EscalationDetector`, `DomainTierLedger`, `DeltaEngine`, `PageCache`, IPC protocol structs |
-| `browrust-http` | Tier 0/1 connection-pooled HTTP/2 engine (`rustls-tls`), custom IP-pinned `SafeDnsResolver`, per-hop redirect validator, bounded parallel batch fetching (up to 32 URLs) |
-| `browrust-cdp` | Tier 2 pure-Rust direct Chrome DevTools Protocol client: hardened Chrome launcher, multiplexed WebSocket JSON-RPC transport, isolated `BrowserContext` sessions, resource blocking, `Fetch.requestPaused` SSRF/Scope interceptor, Shadow-DOM & modal-aware extractor, batched atomic action pipeline executor |
-| `browrust-daemon` | Shared loopback daemon with 256-bit random bearer token validated via `subtle::ConstantTimeEq`, lazy Chrome startup, per-session context reuse, idle shutdown timer, and auto-spawning client |
-| `browrust-mcp` | Frozen 2-tool MCP stdio server (`browse`, `interact`), CLI (`fetch`, `daemon`, `bench`, `shutdown`), built-in 8-trap HTTP fixture server, and real Windows benchmark harness |
+| `browrust-core` | Domain types, `ProfileManager` (validated persistent profile metadata & policies), `SsrfGuard`, deny-wins `ScopeGate`, `ContentSanitizer`, `SecretRedactor`, `check_safe_upload_path`, HTML5 semantic & Tier 1 SSR extraction, `EscalationDetector` (incl. 401/auth-wall redirects), `DomainTierLedger`, `DeltaEngine`, `PageCache`, IPC protocol |
+| `browrust-http` | Tier 0/1 connection-pooled HTTP/2 engine (`native-tls` SChannel on Windows, `rustls-tls` on Unix), IP-pinned `SafeDnsResolver`, per-hop redirect validator, bounded parallel batch fetching (up to 32 URLs) |
+| `browrust-cdp` | Tier 2 pure-Rust direct CDP client: hardened Chrome launcher (ephemeral, persistent `--user-data-dir`, clean login window, loopback `--cdp-url` attach), graceful `Browser.close` cookie flush, multiplexed WebSocket JSON-RPC transport, multi-tab management, JS dialog auto-handling, redacted console/network diagnostics, PNG screenshots, Shadow-DOM/iframe/contenteditable/auth-wall extractor, real mouse/keyboard batched action pipelines |
+| `browrust-daemon` | Shared loopback daemon with 256-bit random bearer token validated via `subtle::ConstantTimeEq`, per-profile policy merging (deny-wins), lazy Chrome startup, idle shutdown timer, and auto-spawning client |
+| `browrust-mcp` | Frozen 2-tool MCP stdio server (`browse`, `interact`) with native multimodal PNG `image` blocks, CLI (`mcp`, `daemon`, `fetch`, `profile`, `setup`, `doctor`, `demo`, `bench`, `shutdown`), embedded `SKILL.md`, 8-trap fixture server, and E2E test suites |
 
 ## Key Design Decisions
 
 ### 1. Frozen 2-Tool Schema for Maximum KV-Cache Reuse
-Exposing only `browse` and `interact` with deterministic JSON key ordering keeps the tool prefix tiny and invariant across turns, avoiding the context bloat and cache busting typical of 20–30 tool Playwright MCP wrappers.
+Exposing only `browse` and `interact` with deterministic JSON key ordering keeps the tool prefix tiny and invariant across turns, avoiding the context bloat and cache busting typical of 20–30 tool wrappers. All 26 human-like actions and 7 read modes live cleanly inside those 2 tools.
 
-### 2. 3-Tier Adaptive Routing with Automatic Escalation
-- **Tier 0 (HTTP/2 Fast-Path)**: Most documentation, news, blogs, and API endpoints complete in single-digit milliseconds with zero Chrome overhead.
-- **Tier 1 (Structured SSR Fast-Path)**: Extracts `application/ld+json`, `__NEXT_DATA__`, `__NUXT__`, and OpenGraph metadata directly from SSR HTML.
-- **Tier 2 (Shared Warm Chrome CDP)**: Escalates automatically when `EscalationDetector` detects empty SPA shells (`#root`, `#app`, `#__next`), `<noscript>` JS requirements, meta-refresh shells, or `403`/`429`/`503` JS challenge gates. The `DomainTierLedger` caches each host's effective tier.
+### 2. Persistent Accounts Without Compromising Security
+- `browrust profile create <name>` creates a validated profile directory under `<state_dir>/profiles/<name>/chrome-data` plus a `meta.json` policy file.
+- `browrust profile login <name> [url]` stops any running daemon for that profile, launches a clean visible Chrome window (`--disable-blink-features=AutomationControlled`, OS-native cookie encryption on Windows/macOS), lets the owner sign in manually (including 2FA/CAPTCHA), and closes cleanly.
+- `--persist --profile <name>` reuses that exact cookie/storage state across restarts. Graceful CDP `Browser.close` ensures SQLite cookie DBs flush cleanly on shutdown.
+- Prefixing `session_id` with `"incognito:"` or `"ephemeral:"` forces a throwaway isolated `BrowserContext` even when persistence is enabled.
+- `--cdp-url http://127.0.0.1:9222` (or `ws://...`) attaches to an already-running browser without ever killing it on exit.
 
-### 3. Delta-Snapshot Engine
-Every `(session_id, url)` tracks its last canonical snapshot. Repeat reads emit compact structural diffs (`[DELTA: unchanged]` or `+`/`-` line diffs) whenever doing so saves at least 30% of output bytes.
+### 3. 3-Tier Adaptive Routing with Auth-Wall Awareness
+- **Tier 0 (HTTP/2 Fast-Path)**: Docs, news, blogs, and APIs complete in single-digit ms without Chrome.
+- **Tier 1 (Structured SSR Fast-Path)**: Extracts `application/ld+json`, `__NEXT_DATA__`, `__NUXT__`, and OpenGraph directly from SSR HTML.
+- **Tier 2 (Shared Warm Chrome CDP)**: Auto-escalates on empty SPA shells (`#root`, `#app`, `#__next`), `<noscript>` JS requirements, meta-refresh shells, `401` responses, auth-wall redirects (`accounts.google.com`, `/login`, `/signin`, `/oauth`), and `403`/`429`/`503` JS challenges.
 
-### 4. Atomic Batched Action Pipelines
-`interact` executes up to 32 ordered steps (`navigate`, `fill`, `select`, `check`, `click`, `press`, `scroll`, `wait_for_selector`, `wait_for_text`, `wait_ms`, `back`) in a single MCP tool call, letting agents finish multi-field forms and multi-step wizards in **1 LLM turn**.
+### 4. Multimodal Output, Dialog Guard & Diagnostics
+- `mode: "screenshot"` and `ActionKind::Screenshot` save PNGs under `<state_dir>/screenshots/` and emit native MCP `{ "type": "image", "data": "<b64>", "mimeType": "image/png" }` blocks so vision-capable LLMs can inspect rendered UIs directly.
+- `Page.javascriptDialogOpening` events are auto-handled (dismiss by default, or armed via `handle_dialog`) so `alert()`/`confirm()`/`prompt()` never hang agent loops.
+- Redacted console warnings/errors, log errors, and HTTP ≥ 400 responses are captured in a bounded ring buffer and returned via `mode: "diagnostics"` or `include_diagnostics: true`.
 
-### 5. Modal Focus Scoping & 0-Misclick Refs
-The live DOM extractor detects `<dialog open>`, `[aria-modal="true"]`, and high-`z-index` fixed modal overlays, scoping emitted `@e1..@eN` refs strictly inside the active modal and tagging nodes with `data-browrust-ref` attributes.
+### 5. Zero-Friction Agent Setup (`browrust setup` & `doctor`)
+`skills/browrust/SKILL.md` is embedded right inside the `browrust` binary via `include_str!`. Running `browrust setup --client auto` safely merges `mcpServers.browrust` into detected clients (Antigravity, Claude Code, Claude Desktop, Cursor, Windsurf, Gemini CLI, Codex) without overwriting sibling entries and installs `SKILL.md`. `browrust doctor` performs a live MCP stdio handshake self-test.

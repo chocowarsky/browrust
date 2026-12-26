@@ -1,6 +1,6 @@
-# `browrust` Security Model & Adversarial Hardening
+# `browrust` Security Model & Adversarial Hardening (`v0.2.0`)
 
-`browrust` is built with `#![forbid(unsafe_code)]` across all workspace crates and applies defense-in-depth inspired by BugHunter offensive/defensive methodology.
+`browrust` enforces `#![forbid(unsafe_code)]` across all 5 workspace crates and applies symmetric defense-in-depth across Tier 0/1 HTTP/2 and Tier 2 Chrome CDP.
 
 ## Threat Matrix & Mitigations
 
@@ -11,30 +11,27 @@
 | **DNS Rebinding (TOCTOU)** | Custom `reqwest::dns::Resolve` validates *every* resolved IP (rejecting split-answer responses) and pins validated `SocketAddr`s into the connection | `SafeDnsResolver` |
 | **Redirect Chain SSRF** | Custom redirect policy validates every 3xx hop (max 8 hops) against both `SsrfGuard` and `ScopeGate`; Chrome-level `Fetch.requestPaused` blocks browser redirects and subresource fetches | `HttpEngine` + `BrowserSession` |
 | **Dangerous URL Schemes & Host Confusion** | Permits only `http:` and `https:`; blocks `file:`, `javascript:`, `chrome:`, `devtools:`, `gopher:`, `ftp:`, `data:`, and URL userinfo (`allowed.com@evil.com`) | `SsrfGuard` + `ScopeGate` |
-| **Scope Escape** | Deterministic deny-wins `ScopeGate` supporting exact hosts, boundary-safe wildcards (`*.example.com` never matches `evil-example.com`), and IP CIDRs | Both HTTP & CDP layers |
+| **Scope Escape** | Deterministic deny-wins `ScopeGate` supporting exact hosts, boundary-safe wildcards (`*.example.com` never matches `evil-example.com`), and IP CIDRs; per-profile `deny_hosts` always union with CLI flags | Both HTTP & CDP layers + `ProfileManager` |
 | **Prompt Injection (OWASP LLM01)** | Strips Unicode Tag chars (`U+E0000..U+E007F`), zero-width chars, bidi overrides, and CSS-hidden elements (`display:none`, `visibility:hidden`, `opacity:0`, `font-size:0`, `aria-hidden="true"`, offscreen fixed/abs elements); wraps content in per-session randomized nonce boundaries and flags suspicious directives | `ContentSanitizer` + HTML/DOM extractors |
-| **Secret / PII Leakage** | Deterministic redaction for Bearer tokens, JWTs, AWS keys (`AKIA...`), GitHub tokens (`ghp_`, `github_pat_`), Slack tokens, OpenAI-style keys, sensitive HTTP headers (`Authorization`, `Cookie`, `Set-Cookie`, etc.), and sensitive query parameters | `SecretRedactor` |
+| **Secret / PII Leakage** | Deterministic redaction for Bearer tokens, JWTs, AWS keys (`AKIA...`), GitHub tokens (`ghp_`, `github_pat_`), Slack tokens, OpenAI-style keys, sensitive HTTP headers (`Authorization`, `Cookie`, `Set-Cookie`, etc.), sensitive query parameters, console errors, and dialog messages | `SecretRedactor` |
+| **Persistent Profile Cookie Isolation** | Raw cookies and OS-encrypted DBs stay strictly inside Chrome (`0o700`/`0o600` on Unix) and are **never** returned to the LLM. Profile names reject path traversal (`..`, `/`, `\`), reserved OS device names, and `ephemeral`. External `--cdp-url` attach is restricted to loopback by default. | `ProfileManager` + `ChromeInstance` |
+| **Sensitive File Upload Exfiltration** | Under `--safe-mode`, `upload_file` blocks `.env`, `.env.*`, `.ssh`, `id_rsa`, `id_ed25519`, `.aws`, `credentials`, `.npmrc`, `.netrc`, `.git-credentials`, `mcp_config.json`, `daemon.json`, browser `Cookies`/`Login Data`/`Local State`, and `*.pem`/`*.key`/`*.pfx`/`*.p12` | `check_safe_upload_path` (`browrust-cdp::actions`) |
+| **HITL Auth-Wall & CAPTCHA Safety** | Read-only detector surfaces `auth_notice` (`login_wall`, `two_factor`, `captcha_detected`) so agents pause and hand off to the owner (`browrust profile login`) instead of requesting passwords or attempting to bypass challenges | `DOM_EXTRACT_JS` (`browrust-cdp`) |
 | **Unauthorized Local Daemon Control** | Binds strictly to `127.0.0.1:0`, requires 256-bit cryptographically random bearer token on first message, validated with constant-time comparison (`subtle::ConstantTimeEq`) | `browrust-daemon::auth` & `server` |
 | **Destructive Agent Clicks** | Optional `--safe-mode` blocks clicking controls matching destructive/financial action verbs (`delete`, `refund`, `payout`, `transfer`, `purchase`, `place order`, `reset password`, etc.) | `browrust-cdp::actions` |
-| **Cross-Session Contamination** | Each `session_id` runs inside its own CDP `BrowserContext` (isolated cookies, storage, and cache) | `BrowserManager` |
 
 ## Residual Risk Notes
 - `BROWRUST_CHROME_NO_SANDBOX=1` disables Chrome's OS sandbox and should only be used inside isolated CI containers where user namespaces are unavailable. By default, Chrome runs **with** its sandbox enabled.
+- `BROWRUST_ALLOW_REMOTE_CDP=1` relaxes the loopback-only restriction for `--cdp-url` and should only be enabled over trusted encrypted tunnels.
 - `--allow-loopback` permits `127.0.0.0/8` / `::1` / `localhost` for local development and benchmarking while keeping link-local/IMDS (`169.254.169.254`) and RFC1918 blocked.
+- Persistent profiles (`--persist`) share Chrome's default context so real account cookies survive restarts. Prefix `session_id` with `incognito:` whenever running untrusted browsing alongside logged-in accounts.
 
-## Verification & Scan Results (2026-12-27)
-
-### Automated Adversarial & Security Tests (`cargo test --workspace`)
-- **25/25 tests passed** (`0` failed):
-  - `browrust-core` (18/18): SSRF schemes/userinfo/loopback/RFC1918/IMDS/IPv4-mapped IPv6/decimal/hex/octal IPs, deny-wins `ScopeGate` & CIDR, `ContentSanitizer` Unicode Tag/zero-width/bidi stripping & delimiter-breakout protection, `SecretRedactor`, safe-mode verb detection, HTML hidden-CSS trap stripping, escalation heuristics, delta engine, LRU cache TTL/eviction.
-  - `browrust-daemon` (1/1): 256-bit random bearer token generation & constant-time verification.
-  - `browrust-mcp` (1/1): Frozen 2-tool schema invariant.
-  - `tests/security_adversarial.rs` (4/4): Direct & HTTP 302 redirect to `169.254.169.254` blocked; hidden CSS + Unicode Tag + zero-width prompt injection neutralized with randomized nonce boundaries; secret/header redaction verified; unauthenticated & wrong-token daemon commands rejected; `--safe-mode` blocked clicking `Delete Account` while allowing `Save Preferences`.
-  - `tests/e2e_traps.rs` (1/1): Live Chrome E2E across all 8 traps (`8/8`, `0` misclicks) with 3 independent clients sharing 1 daemon PID & 1 Chrome PID.
-- **Static Quality**: `cargo clippy --workspace --all-targets -- -D warnings` passed with **0 errors and 0 warnings**.
-- **Orphan Process Audit**: Verified zero leftover `browrust.exe` or benchmark `chrome.exe` processes after test and benchmark teardown.
-
-### SonarQube CLI Scans (`sonar-cli` v1.14.0)
-- `sonar analyze secrets crates docs README.md Cargo.toml sonar-project.properties` — **`✅ No secrets found · 627ms` (`exit 0`)**.
-- `sonar analyze dependency-risks` — project `chocowarsky_browrust` is not yet registered on SonarCloud (`Project 'chocowarsky_browrust' could not be found or is not accessible`).
-- `sonar analyze agentic --file crates/browrust-core/src/security/ssrf.rs` — `Vortex analysis is not available on this connection.`
+## Verification Summary (`v0.2.0`)
+- **Automated Tests**: `cargo test --workspace` — **32/32 passed** (`0` failed):
+  - `browrust-core` (22/22): SSRF, ScopeGate, ContentSanitizer, SecretRedactor, safe-mode verbs, safe-upload path guard, profile validation & lifecycle, HTML/SSR extraction, 401/auth-wall escalation, delta engine, LRU cache.
+  - `browrust-daemon` (1/1): 256-bit random token & constant-time verification.
+  - `browrust-mcp` (2/2): Frozen 2-tool schema invariant + safe MCP JSON config merge preserving sibling entries.
+  - `tests/security_adversarial.rs` (4/4): Direct & 302 IMDS SSRF, hidden CSS + Unicode Tag prompt injection, secret/header redaction, unauthenticated daemon rejection & safe-mode click blocking.
+  - `tests/e2e_traps.rs` (1/1): Live Chrome E2E across all 8 traps (`8/8`, `0` misclicks) with real CDP mouse events and 3 clients sharing 1 daemon + 1 Chrome.
+  - `tests/e2e_v2_features.rs` (2/2): Persistent cookies surviving full daemon + Chrome restart; hover, double-click, `contenteditable` typing, dialog auto-handling, screenshot PNG capture, console/network diagnostics, multi-tab management, back/forward/reload, `.env` upload block in safe mode, and `login_wall` detection.
+- **Static Quality**: `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets -- -D warnings` pass with **0 warnings**.

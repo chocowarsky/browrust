@@ -38,7 +38,40 @@ pub struct EscalationDetector;
 impl EscalationDetector {
     #[must_use]
     pub fn evaluate(status: u16, raw_body: &str, extracted: &ExtractedPage) -> EscalationDecision {
+        Self::evaluate_with_url(status, raw_body, extracted, None)
+    }
+
+    #[must_use]
+    pub fn evaluate_with_url(
+        status: u16,
+        raw_body: &str,
+        extracted: &ExtractedPage,
+        final_url: Option<&str>,
+    ) -> EscalationDecision {
         let lower = raw_body.to_ascii_lowercase();
+
+        // Auth wall redirects (401 or identity-provider sign-in pages) may succeed immediately
+        // inside a persistent Tier 2 browser session carrying logged-in cookies.
+        if status == 401 {
+            return EscalationDecision::EscalateToBrowser {
+                reason: "HTTP 401 authentication required (retry in Tier 2 session)".to_string(),
+            };
+        }
+        if let Some(url) = final_url {
+            let u = url.to_ascii_lowercase();
+            let auth_markers = [
+                "accounts.google.com",
+                "login.microsoftonline.com",
+                "/login",
+                "/signin",
+                "/oauth",
+            ];
+            if auth_markers.iter().any(|m| u.contains(m)) {
+                return EscalationDecision::EscalateToBrowser {
+                    reason: "redirected to authentication wall".to_string(),
+                };
+            }
+        }
 
         // Anti-bot / JS challenge gates on 403 / 429 / 503.
         if matches!(status, 403 | 429 | 503) {
@@ -172,5 +205,24 @@ mod tests {
         ledger.record("Example.COM", DomainTier::Tier2Browser);
         assert_eq!(ledger.get("example.com"), Some(DomainTier::Tier2Browser));
         assert_eq!(ledger.len(), 1);
+    }
+
+    #[test]
+    fn escalates_401_and_auth_wall_redirects() {
+        let html = "<html><body><p>Sign in to continue</p></body></html>";
+        let ex = extract_html(html, "https://accounts.google.com/v3/signin");
+        assert!(matches!(
+            EscalationDetector::evaluate_with_url(401, html, &ex, Some("https://app.example.com/")),
+            EscalationDecision::EscalateToBrowser { .. }
+        ));
+        assert!(matches!(
+            EscalationDetector::evaluate_with_url(
+                200,
+                html,
+                &ex,
+                Some("https://accounts.google.com/v3/signin")
+            ),
+            EscalationDecision::EscalateToBrowser { .. }
+        ));
     }
 }

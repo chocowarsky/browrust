@@ -105,10 +105,16 @@ pub async fn run_mcp_stdio(options: DaemonLaunchOptions) -> anyhow::Result<()> {
                 match tool_name {
                     "browse" => match serde_json::from_value::<BrowseRequest>(args) {
                         Ok(browse_req) => match client.browse(browse_req).await {
-                            Ok(resp) => {
+                            Ok(mut resp) => {
+                                let mut images = Vec::new();
+                                for p in &mut resp.pages {
+                                    if let Some(b64) = p.screenshot_base64.take() {
+                                        images.push(b64);
+                                    }
+                                }
                                 let text = serde_json::to_string_pretty(&resp)
                                     .unwrap_or_else(|_| "{}".to_string());
-                                tool_ok_resp(req_id, text)
+                                tool_ok_resp(req_id, text, images)
                             }
                             Err(e) => tool_error_resp(req_id, &e.to_string()),
                         },
@@ -118,10 +124,14 @@ pub async fn run_mcp_stdio(options: DaemonLaunchOptions) -> anyhow::Result<()> {
                     },
                     "interact" => match serde_json::from_value::<InteractRequest>(args) {
                         Ok(interact_req) => match client.interact(interact_req).await {
-                            Ok(resp) => {
+                            Ok(mut resp) => {
+                                let mut images = Vec::new();
+                                if let Some(b64) = resp.page.screenshot_base64.take() {
+                                    images.push(b64);
+                                }
                                 let text = serde_json::to_string_pretty(&resp)
                                     .unwrap_or_else(|_| "{}".to_string());
-                                tool_ok_resp(req_id, text)
+                                tool_ok_resp(req_id, text, images)
                             }
                             Err(e) => tool_error_resp(req_id, &format!("Interact error: {e}")),
                         },
@@ -149,12 +159,20 @@ pub async fn run_mcp_stdio(options: DaemonLaunchOptions) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn tool_ok_resp(id: Value, text: String) -> Value {
+fn tool_ok_resp(id: Value, text: String, images: Vec<String>) -> Value {
+    let mut content = vec![json!({ "type": "text", "text": text })];
+    for data in images {
+        content.push(json!({
+            "type": "image",
+            "data": data,
+            "mimeType": "image/png"
+        }));
+    }
     json!({
         "jsonrpc": "2.0",
         "id": id,
         "result": {
-            "content": [{ "type": "text", "text": text }],
+            "content": content,
             "isError": false
         }
     })

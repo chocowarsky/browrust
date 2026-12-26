@@ -162,8 +162,9 @@ dependencies = [
 
 [[package]]
 name = "browrust-cdp"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
+ "base64 0.22.1",
  "browrust-core",
  "futures-util",
  "serde",
@@ -177,7 +178,7 @@ dependencies = [
 
 [[package]]
 name = "browrust-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "hex",
  "ipnet",
@@ -187,6 +188,7 @@ dependencies = [
  "scraper",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror",
  "tokio",
  "url",
@@ -194,7 +196,7 @@ dependencies = [
 
 [[package]]
 name = "browrust-daemon"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "browrust-cdp",
  "browrust-core",
@@ -212,7 +214,7 @@ dependencies = [
 
 [[package]]
 name = "browrust-http"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "browrust-core",
  "reqwest",
@@ -223,7 +225,7 @@ dependencies = [
 
 [[package]]
 name = "browrust-mcp"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "browrust-cdp",
@@ -231,6 +233,7 @@ dependencies = [
  "browrust-daemon",
  "browrust-http",
  "clap",
+ "dirs",
  "serde",
  "serde_json",
  "sysinfo",

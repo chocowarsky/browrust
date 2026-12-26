@@ -12,6 +12,8 @@ pub enum BrowseMode {
     Links,
     Forms,
     Structured,
+    Screenshot,
+    Diagnostics,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -29,6 +31,29 @@ pub struct BrowseRequest {
     pub cache: bool,
     #[serde(default)]
     pub include_raw_headers: bool,
+    #[serde(default)]
+    pub include_diagnostics: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TabInfo {
+    pub index: usize,
+    pub title: String,
+    pub url: String,
+    pub active: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DiagnosticEntry {
+    pub kind: String,
+    pub level: String,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AuthNotice {
+    pub kind: String,
+    pub message: String,
 }
 
 fn default_session_id() -> String {
@@ -65,6 +90,18 @@ pub struct PageResult {
     pub active_modal: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub security_warnings: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tabs: Vec<TabInfo>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dialogs: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics: Vec<DiagnosticEntry>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auth_notice: Option<AuthNotice>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screenshot_path: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screenshot_base64: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
 }
@@ -82,16 +119,31 @@ pub struct BrowseResponse {
 #[serde(rename_all = "snake_case")]
 pub enum ActionKind {
     Click,
+    DoubleClick,
+    Hover,
     Fill,
+    Type,
     Select,
     Press,
     Check,
+    Focus,
     Scroll,
+    ScrollIntoView,
+    UploadFile,
+    Screenshot,
     WaitForSelector,
     WaitForText,
+    WaitForUrl,
     WaitMs,
     Navigate,
     Back,
+    Forward,
+    Reload,
+    NewTab,
+    SwitchTab,
+    CloseTab,
+    ListTabs,
+    HandleDialog,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -121,6 +173,8 @@ pub struct InteractRequest {
     pub delta: bool,
     #[serde(default)]
     pub safe_mode: Option<bool>,
+    #[serde(default)]
+    pub include_diagnostics: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -155,6 +209,12 @@ pub struct DaemonStats {
     pub allow_loopback: bool,
     pub safe_mode: bool,
     pub uptime_secs: u64,
+    #[serde(default)]
+    pub profile: String,
+    #[serde(default)]
+    pub persistent: bool,
+    #[serde(default)]
+    pub attached_cdp: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -21,6 +21,8 @@ async fn eight_traps_e2e_and_shared_daemon_concurrency() {
         allow_private: false,
         safe_mode: false,
         headed: false,
+        persist: false,
+        cdp_url: None,
         allow_hosts: Vec::new(),
         deny_hosts: Vec::new(),
         idle_timeout: Duration::from_secs(60),
@@ -42,6 +44,8 @@ async fn eight_traps_e2e_and_shared_daemon_concurrency() {
         allow_private: false,
         safe_mode: false,
         headed: false,
+        persist: false,
+        cdp_url: None,
         allow_hosts: Vec::new(),
         deny_hosts: Vec::new(),
     };
@@ -67,6 +71,7 @@ async fn eight_traps_e2e_and_shared_daemon_concurrency() {
             delta: false,
             cache: false,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await
         .expect("t1");
@@ -111,6 +116,7 @@ async fn eight_traps_e2e_and_shared_daemon_concurrency() {
             ],
             delta: false,
             safe_mode: Some(false),
+            include_diagnostics: false,
         })
         .await
         .expect("t2");
@@ -126,6 +132,7 @@ async fn eight_traps_e2e_and_shared_daemon_concurrency() {
             delta: false,
             cache: false,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await
         .expect("t3 browse");
@@ -149,6 +156,7 @@ async fn eight_traps_e2e_and_shared_daemon_concurrency() {
             }],
             delta: false,
             safe_mode: Some(false),
+            include_diagnostics: false,
         })
         .await
         .expect("t3 click");
@@ -165,6 +173,7 @@ async fn eight_traps_e2e_and_shared_daemon_concurrency() {
             delta: false,
             cache: false,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await
         .expect("t4");
@@ -181,6 +190,7 @@ async fn eight_traps_e2e_and_shared_daemon_concurrency() {
             delta: false,
             cache: false,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await
         .expect("t5 browse");
@@ -203,6 +213,7 @@ async fn eight_traps_e2e_and_shared_daemon_concurrency() {
             }],
             delta: false,
             safe_mode: Some(false),
+            include_diagnostics: false,
         })
         .await
         .expect("t5 click");
@@ -219,6 +230,7 @@ async fn eight_traps_e2e_and_shared_daemon_concurrency() {
             delta: false,
             cache: false,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await
         .expect("t6 browse");
@@ -241,6 +253,7 @@ async fn eight_traps_e2e_and_shared_daemon_concurrency() {
             }],
             delta: false,
             safe_mode: Some(false),
+            include_diagnostics: false,
         })
         .await
         .expect("t6 click");
@@ -256,6 +269,7 @@ async fn eight_traps_e2e_and_shared_daemon_concurrency() {
             delta: false,
             cache: false,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await
         .expect("t7");
@@ -320,6 +334,7 @@ async fn eight_traps_e2e_and_shared_daemon_concurrency() {
             ],
             delta: false,
             safe_mode: Some(false),
+            include_diagnostics: false,
         })
         .await
         .expect("t8");
@@ -340,6 +355,7 @@ async fn eight_traps_e2e_and_shared_daemon_concurrency() {
             delta: true,
             cache: true,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await
         .expect("delta 1");
@@ -352,6 +368,7 @@ async fn eight_traps_e2e_and_shared_daemon_concurrency() {
             delta: true,
             cache: true,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await
         .expect("delta 2");

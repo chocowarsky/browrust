@@ -1,0 +1,21 @@
+{
+  "name": "browrust",
+  "displayName": "browrust",
+  "version": "0.2.0",
+  "description": "Security-hardened, 3-tier adaptive Rust MCP browser engine for AI agents with persistent profiles, multimodal screenshots, and 2 frozen tools (browse, interact).",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "chocowarsky",
+    "url": "https://github.com/chocowarsky"
+  },
+  "homepage": "https://github.com/chocowarsky/browrust",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chocowarsky/browrust"
+  },
+  "suggestedPrompts": [
+    "Browse https://news.ycombinator.com and summarize the top 5 stories",
+    "Take a screenshot of https://example.com and check for console errors",
+    "Check browrust health and list my configured browser profiles"
+  ]
+}

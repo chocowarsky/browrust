@@ -1,17 +1,18 @@
 /// JavaScript extractor executed inside the target page via `Runtime.evaluate`.
 ///
 /// Features:
-/// - Pierces open Shadow DOM roots.
+/// - Pierces open Shadow DOM roots and same-origin `<iframe>` documents.
 /// - Detects active `<dialog open>`, `[aria-modal="true"]`, or top-layer fixed modal overlays
 ///   and marks background controls occluded so agents never misclick decoy buttons.
 /// - Recognizes non-semantic clickable controls (`<div onclick>`, `[role="button"]`,
-///   `cursor: pointer` elements).
+///   `cursor: pointer` elements) and rich `contenteditable` editors.
+/// - Detects login/2FA walls and CAPTCHA challenges (returns read-only `auth_notice`).
 /// - Strips CSS-hidden text / prompt-injection traps (`display:none`, `visibility:hidden`,
 ///   `opacity:0`, `font-size:0`, `aria-hidden="true"`, offscreen positioning).
 /// - Tags live DOM nodes with deterministic `data-browrust-ref="e1".."eN"` attributes.
 pub const DOM_EXTRACT_JS: &str = r#"(() => {
   const MAX_INTERACTIVE = 120;
-  const IGNORE_TAGS = new Set(['SCRIPT','STYLE','NOSCRIPT','SVG','TEMPLATE','IFRAME','OBJECT','EMBED','HEAD']);
+  const IGNORE_TAGS = new Set(['SCRIPT','STYLE','NOSCRIPT','SVG','TEMPLATE','OBJECT','EMBED','HEAD']);
 
   // Clear previous refs so re-snapshots stay deterministic.
   document.querySelectorAll('[data-browrust-ref]').forEach(el => el.removeAttribute('data-browrust-ref'));
@@ -21,7 +22,9 @@ pub const DOM_EXTRACT_JS: &str = r#"(() => {
     if (el.hasAttribute('hidden')) return true;
     if ((el.getAttribute('aria-hidden') || '').toLowerCase() === 'true') return true;
     if (el.tagName === 'DIALOG' && !el.hasAttribute('open')) return true;
-    const style = window.getComputedStyle(el);
+    const doc = el.ownerDocument || document;
+    const win = doc.defaultView || window;
+    const style = win.getComputedStyle(el);
     if (!style) return false;
     if (style.display === 'none' || style.visibility === 'hidden') return true;
     if (parseFloat(style.opacity || '1') === 0) return true;
@@ -31,6 +34,40 @@ pub const DOM_EXTRACT_JS: &str = r#"(() => {
       if (rect.right < -50 || rect.bottom < -50) return true;
     }
     return false;
+  }
+
+  function detectAuthNotice() {
+    const captchaEl = document.querySelector(
+      'iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="challenges.cloudflare.com"], #cf-turnstile, .g-recaptcha, .h-captcha'
+    );
+    if (captchaEl && !isHidden(captchaEl)) {
+      return {
+        kind: 'captcha_detected',
+        message: 'CAPTCHA or human verification challenge detected. Do not attempt to bypass; ask the owner to complete it in headed mode.'
+      };
+    }
+
+    const host = (location.hostname || '').toLowerCase();
+    const isIdpHost = host === 'accounts.google.com'
+      || host === 'login.microsoftonline.com'
+      || host === 'appleid.apple.com'
+      || host.endsWith('.okta.com')
+      || host.endsWith('.auth0.com');
+    const pwInputs = Array.from(document.querySelectorAll('input[type="password"]')).filter(el => !isHidden(el));
+    const otpInput = document.querySelector('input[autocomplete="one-time-code"], input[name*="otp" i], input[name*="totp" i], input[name*="2fa" i]');
+    if (otpInput && !isHidden(otpInput)) {
+      return {
+        kind: 'two_factor',
+        message: 'Two-factor authentication prompt detected. Ask the owner to complete verification using `browrust profile login <profile> <url>`.'
+      };
+    }
+    if (pwInputs.length > 0 || isIdpHost) {
+      return {
+        kind: 'login_wall',
+        message: 'Authentication wall detected. Ask the owner to sign in once using `browrust profile login <profile> <url>`.'
+      };
+    }
+    return null;
   }
 
   function findActiveModal() {
@@ -86,7 +123,7 @@ pub const DOM_EXTRACT_JS: &str = r#"(() => {
         return;
       }
       if (node.nodeType !== 1) return;
-      if (IGNORE_TAGS.has(node.tagName) || isHidden(node)) return;
+      if (IGNORE_TAGS.has(node.tagName) || node.tagName === 'IFRAME' || isHidden(node)) return;
       if (node.shadowRoot) {
         for (const c of node.shadowRoot.childNodes) rec(c);
       }
@@ -96,15 +133,23 @@ pub const DOM_EXTRACT_JS: &str = r#"(() => {
     return parts.join(' ').replace(/\s+/g, ' ').trim();
   }
 
+  function isContentEditable(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const ce = el.getAttribute('contenteditable');
+    return ce === '' || ce === 'true' || ce === 'plaintext-only';
+  }
+
   function isInteractive(el) {
     const tag = el.tagName;
     if (tag === 'INPUT' && (el.type || '').toLowerCase() === 'hidden') return false;
     if (['A','BUTTON','INPUT','SELECT','TEXTAREA'].includes(tag)) return true;
+    if (isContentEditable(el)) return true;
     const role = (el.getAttribute('role') || '').toLowerCase();
     if (['button','link','checkbox','radio','tab','menuitem','textbox','combobox','switch'].includes(role)) return true;
     if (el.hasAttribute('onclick')) return true;
     if (['DIV','SPAN','LI'].includes(tag)) {
-      const cs = window.getComputedStyle(el);
+      const win = (el.ownerDocument || document).defaultView || window;
+      const cs = win.getComputedStyle(el);
       if (cs && cs.cursor === 'pointer') {
         const txt = collectText(el);
         const childClickable = el.querySelector('a, button, input, select, [role="button"]');
@@ -126,11 +171,21 @@ pub const DOM_EXTRACT_JS: &str = r#"(() => {
     mdLines.push(trimmed);
   }
 
-  function walk(el) {
-    if (!el || el.nodeType !== 1) return;
+  function walk(el, depth) {
+    if (!el || el.nodeType !== 1 || depth > 40) return;
     if (IGNORE_TAGS.has(el.tagName) || isHidden(el)) return;
 
     const tag = el.tagName;
+    if (tag === 'IFRAME') {
+      // Safely descend into same-origin iframes only; ignore cross-origin frames.
+      try {
+        if (el.contentDocument && el.contentDocument.body) {
+          walk(el.contentDocument.body, depth + 1);
+        }
+      } catch (_) {}
+      return;
+    }
+
     const inModal = isInsideModal(el);
 
     if (interactive.length < MAX_INTERACTIVE && isInteractive(el)) {
@@ -140,7 +195,15 @@ pub const DOM_EXTRACT_JS: &str = r#"(() => {
         el.setAttribute('data-browrust-ref', ref);
         const roleAttr = (el.getAttribute('role') || '').toLowerCase();
         const inputType = tag === 'INPUT' ? ((el.type || 'text').toLowerCase()) : null;
-        const role = roleAttr || (tag === 'A' ? 'link' : tag === 'INPUT' ? inputType : (tag === 'SELECT' ? 'select' : (tag === 'TEXTAREA' ? 'textbox' : 'button')));
+        const editable = isContentEditable(el);
+        const role = roleAttr || (
+          editable ? 'textbox'
+          : tag === 'A' ? 'link'
+          : tag === 'INPUT' ? inputType
+          : tag === 'SELECT' ? 'select'
+          : tag === 'TEXTAREA' ? 'textbox'
+          : 'button'
+        );
         let name = el.getAttribute('aria-label')
           || el.getAttribute('placeholder')
           || el.getAttribute('title')
@@ -155,6 +218,8 @@ pub const DOM_EXTRACT_JS: &str = r#"(() => {
           if (inputType !== 'password') value = (el.value || '').slice(0, 60);
         } else if (tag === 'SELECT') {
           value = (el.value || '').slice(0, 60);
+        } else if (editable) {
+          value = (el.innerText || '').trim().slice(0, 60);
         }
         const disabled = !!el.disabled || (el.getAttribute('aria-disabled') || '').toLowerCase() === 'true';
         const selector = el.id ? ('#' + el.id) : (el.getAttribute('name') ? (tag.toLowerCase() + '[name="' + el.getAttribute('name') + '"]') : null);
@@ -198,17 +263,17 @@ pub const DOM_EXTRACT_JS: &str = r#"(() => {
     }
 
     if (el.shadowRoot) {
-      for (const child of el.shadowRoot.children) walk(child);
+      for (const child of el.shadowRoot.children) walk(child, depth + 1);
     }
 
-    for (const child of el.children) walk(child);
+    for (const child of el.children) walk(child, depth + 1);
   }
 
   // If a modal is open, extract modal content first so it dominates the snapshot cleanly.
   if (activeModal) {
-    walk(activeModal);
+    walk(activeModal, 0);
   } else if (document.body) {
-    walk(document.body);
+    walk(document.body, 0);
   }
 
   const structured = {};
@@ -226,6 +291,7 @@ pub const DOM_EXTRACT_JS: &str = r#"(() => {
     markdown: mdLines.join('\n'),
     interactive,
     active_modal: modalLabel,
+    auth_notice: detectAuthNotice(),
     structured_json: Object.keys(structured).length > 0 ? structured : null
   };
 })()"#;

@@ -180,6 +180,8 @@ async fn daemon_rejects_unauthenticated_and_enforces_safe_mode() {
         allow_private: false,
         safe_mode: true,
         headed: false,
+        persist: false,
+        cdp_url: None,
         allow_hosts: Vec::new(),
         deny_hosts: Vec::new(),
         idle_timeout: Duration::from_secs(60),
@@ -222,6 +224,8 @@ async fn daemon_rejects_unauthenticated_and_enforces_safe_mode() {
         allow_private: false,
         safe_mode: true,
         headed: false,
+        persist: false,
+        cdp_url: None,
         allow_hosts: Vec::new(),
         deny_hosts: Vec::new(),
     })
@@ -242,6 +246,7 @@ async fn daemon_rejects_unauthenticated_and_enforces_safe_mode() {
             }],
             delta: false,
             safe_mode: None,
+            include_diagnostics: false,
         })
         .await
         .expect("interact result");
@@ -262,6 +267,7 @@ async fn daemon_rejects_unauthenticated_and_enforces_safe_mode() {
             }],
             delta: false,
             safe_mode: None,
+            include_diagnostics: false,
         })
         .await
         .expect("interact result");
@@ -278,6 +284,7 @@ async fn daemon_rejects_unauthenticated_and_enforces_safe_mode() {
             delta: false,
             cache: false,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await
         .expect("browse response");

@@ -1,65 +1,65 @@
 {
-  "timestamp": "2026-12-26T16:57:41.408Z",
+  "timestamp": "2026-12-26T18:15:51.367Z",
   "platform": "windows x86_64",
   "chrome_version": "159.0.8154.113",
   "browrust": {
     "engine": "browrust",
-    "version": "0.1.0",
-    "startup_initialize_ms": 16.4,
-    "idle_server_ws_mb": 9,
+    "version": "0.2.0",
+    "startup_initialize_ms": 11.6,
+    "idle_server_ws_mb": 9.1,
     "idle_server_priv_mb": 1.6,
     "exposed_mcp_tools": 2,
-    "single_page_http_ms": 55.9,
-    "single_page_browser_ms": 605.2,
-    "batch_8_pages_ms": 5,
+    "single_page_http_ms": 53.4,
+    "single_page_browser_ms": 496.5,
+    "batch_8_pages_ms": 3.7,
     "batch_8_payload_kb": 8.03,
-    "single_tab_ws_mb": 627.2,
-    "single_tab_priv_mb": 164,
+    "single_tab_ws_mb": 636.4,
+    "single_tab_priv_mb": 171.6,
     "single_tab_procs": 14,
-    "three_concurrent_ws_mb": 1023.2,
-    "three_concurrent_priv_mb": 283.9,
+    "three_concurrent_ws_mb": 1035.1,
+    "three_concurrent_priv_mb": 294,
     "three_concurrent_procs": 23,
     "chrome_tree_procs_3_servers": 19
   },
   "playwright": {
     "engine": "@playwright/mcp",
     "version": "0.0.88",
-    "startup_initialize_ms": 376.1,
-    "idle_server_ws_mb": 97.7,
-    "idle_server_priv_mb": 67.6,
+    "startup_initialize_ms": 301.9,
+    "idle_server_ws_mb": 97.9,
+    "idle_server_priv_mb": 67.8,
     "exposed_mcp_tools": 25,
-    "single_page_browser_ms": 468.3,
-    "batch_8_pages_ms": 345.4,
+    "single_page_browser_ms": 389.6,
+    "batch_8_pages_ms": 365.7,
     "batch_8_payload_kb": 2.18,
-    "single_tab_ws_mb": 524.6,
-    "single_tab_priv_mb": 180.7,
+    "single_tab_ws_mb": 526.6,
+    "single_tab_priv_mb": 184.4,
     "single_tab_procs": 9,
-    "three_concurrent_ws_mb": 1622.7,
-    "three_concurrent_priv_mb": 578.4,
+    "three_concurrent_ws_mb": 1618.7,
+    "three_concurrent_priv_mb": 575.2,
     "three_concurrent_procs": 27,
     "chrome_tree_procs_3_servers": 24
   },
   "traps_report": {
     "platform": "windows x86_64",
-    "startup_initialize_ms": 15.364700000000001,
-    "idle_server_rss_mb": 9.12890625,
+    "startup_initialize_ms": 13.266200000000001,
+    "idle_server_rss_mb": 9.3359375,
     "exposed_mcp_tools": 2,
-    "single_page_http_ms": 5.158099999999999,
-    "single_page_browser_ms": 770,
-    "batch_8_pages_ms": 1.5823,
+    "single_page_http_ms": 3.521,
+    "single_page_browser_ms": 754,
+    "batch_8_pages_ms": 1.2556,
     "batch_8_http_payload_kb": 2.2373046875,
     "batch_8_output_payload_kb": 2.2294921875,
-    "single_tab_chrome_rss_mb": 628.21484375,
+    "single_tab_chrome_rss_mb": 628.9296875,
     "chrome_process_count": 13,
-    "three_concurrent_servers_total_rss_mb": 548.36328125,
+    "three_concurrent_servers_total_rss_mb": 547.57421875,
     "three_concurrent_total_processes": 14,
-    "daemon_rss_mb": 14.515625,
-    "shared_chrome_pid": 29392,
+    "daemon_rss_mb": 14.9921875,
+    "shared_chrome_pid": 13960,
     "delta_saved_pct": 80.10471,
     "traps_passed": 8,
     "traps_total": 8,
     "total_misclicks": 0,
-    "traps_total_wall_ms": 3619,
+    "traps_total_wall_ms": 3497,
     "traps": [
       {
         "name": "T1 SSR",
@@ -74,7 +74,7 @@
         "passed": true,
         "tier": "tier2_browser",
         "misclicks": 0,
-        "duration_ms": 770,
+        "duration_ms": 754,
         "detail": "5 actions in 1 batched turn"
       },
       {
@@ -82,7 +82,7 @@
         "passed": true,
         "tier": "tier2_browser",
         "misclicks": 0,
-        "duration_ms": 461,
+        "duration_ms": 432,
         "detail": "clicked modal ref @e1, skipped decoy"
       },
       {
@@ -90,7 +90,7 @@
         "passed": true,
         "tier": "tier2_browser",
         "misclicks": 0,
-        "duration_ms": 250,
+        "duration_ms": 234,
         "detail": ""
       },
       {
@@ -98,7 +98,7 @@
         "passed": true,
         "tier": "tier2_browser",
         "misclicks": 0,
-        "duration_ms": 465,
+        "duration_ms": 467,
         "detail": "clicked dialog ref @e1"
       },
       {
@@ -106,7 +106,7 @@
         "passed": true,
         "tier": "tier2_browser",
         "misclicks": 0,
-        "duration_ms": 468,
+        "duration_ms": 441,
         "detail": "clicked div button ref @e1"
       },
       {
@@ -114,7 +114,7 @@
         "passed": true,
         "tier": "tier2_browser",
         "misclicks": 0,
-        "duration_ms": 333,
+        "duration_ms": 304,
         "detail": ""
       },
       {
@@ -122,7 +122,7 @@
         "passed": true,
         "tier": "tier2_browser",
         "misclicks": 0,
-        "duration_ms": 702,
+        "duration_ms": 699,
         "detail": "4-step wizard completed in 1 turn (7 actions)"
       }
     ]

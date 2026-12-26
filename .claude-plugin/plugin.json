@@ -1,0 +1,12 @@
+{
+  "name": "browrust",
+  "version": "0.2.0",
+  "description": "Security-hardened, 3-tier adaptive Rust MCP browser engine for AI agents (2 frozen tools: browse, interact).",
+  "author": {
+    "name": "chocowarsky",
+    "url": "https://github.com/chocowarsky/browrust"
+  },
+  "homepage": "https://github.com/chocowarsky/browrust",
+  "repository": "https://github.com/chocowarsky/browrust",
+  "mcpServers": "./.mcp.json"
+}

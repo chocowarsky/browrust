@@ -1,16 +1,18 @@
 use crate::dom_extract::DOM_EXTRACT_JS;
-use crate::launcher::ChromeInstance;
+use crate::launcher::{ChromeInstance, ChromeLaunchOptions};
 use crate::transport::{CdpEvent, CdpTransport};
+use base64::Engine;
 use browrust_core::{
-    extract::html::InteractiveElement, security::sanitize::ContentSanitizer, ActionStep, BrowError,
-    BrowseMode, DeltaEngine, DomainTier, DomainTierLedger, PageResult, Result, ScopeGate,
-    SecretRedactor, SsrfGuard,
+    extract::html::InteractiveElement, security::sanitize::ContentSanitizer, ActionStep,
+    AuthNotice, BrowError, BrowseMode, DeltaEngine, DiagnosticEntry, DomainTier, DomainTierLedger,
+    PageResult, Result, ScopeGate, SecretRedactor, SsrfGuard, TabInfo,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex as StdMutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tokio::sync::{broadcast, Mutex};
 use tracing::{debug, info, warn};
 
@@ -18,6 +20,18 @@ const BLOCKED_RESOURCE_URLS: &[&str] = &[
     "*.woff", "*.woff2", "*.ttf", "*.otf", "*.eot", "*.mp4", "*.webm", "*.mp3", "*.wav", "*.png",
     "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.ico", "*.svg",
 ];
+
+const MAX_DIAGNOSTICS: usize = 30;
+const MAX_DIALOGS: usize = 16;
+
+/// Policy governing how JavaScript `alert()`/`confirm()`/`prompt()` dialogs are auto-handled.
+#[derive(Debug, Clone, Default)]
+pub enum DialogPolicy {
+    #[default]
+    AutoDismiss,
+    AcceptOnce(Option<String>),
+    DismissOnce,
+}
 
 #[derive(Debug, Deserialize)]
 struct DomExtractPayload {
@@ -27,22 +41,268 @@ struct DomExtractPayload {
     markdown: String,
     interactive: Vec<InteractiveElement>,
     active_modal: Option<String>,
+    #[serde(default)]
+    auth_notice: Option<AuthNotice>,
     structured_json: Option<Value>,
 }
 
-/// An isolated Chrome tab inside its own `BrowserContext` (separate cookies/storage/cache).
-pub struct BrowserSession {
-    pub session_id: String,
-    pub browser_context_id: String,
+/// One open browser tab attached inside a `BrowserSession`.
+pub struct TabSlot {
     pub target_id: String,
     pub cdp_session_id: String,
+    guard_task: tokio::task::JoinHandle<()>,
+}
+
+impl TabSlot {
+    fn abort_guard(&self) {
+        self.guard_task.abort();
+    }
+}
+
+/// A browser session holding either an isolated ephemeral `BrowserContext`
+/// OR tabs inside the persistent Chrome profile's default context.
+pub struct BrowserSession {
+    pub session_id: String,
+    /// `Some(id)` for isolated ephemeral contexts; `None` for persistent profile default context.
+    pub browser_context_id: Option<String>,
+    pub tabs: Vec<TabSlot>,
+    pub active_tab_idx: usize,
     pub transport: Arc<CdpTransport>,
     pub headed: bool,
     pub last_used: Instant,
-    _guard_task: tokio::task::JoinHandle<()>,
+    pub dialogs: Arc<StdMutex<Vec<String>>>,
+    pub diagnostics: Arc<StdMutex<Vec<DiagnosticEntry>>>,
+    pub dialog_policy: Arc<StdMutex<DialogPolicy>>,
+    pub screenshot_dir: PathBuf,
+    pub last_screenshot: Option<(String, String)>,
 }
 
 impl BrowserSession {
+    #[must_use]
+    pub fn active_cdp_session_id(&self) -> &str {
+        self.tabs[self.active_tab_idx].cdp_session_id.as_str()
+    }
+
+    #[must_use]
+    pub fn active_target_id(&self) -> &str {
+        self.tabs[self.active_tab_idx].target_id.as_str()
+    }
+
+    /// Opens a new tab inside this session's context and makes it active.
+    pub async fn new_tab(
+        &mut self,
+        url: &str,
+        ssrf: &SsrfGuard,
+        scope: &ScopeGate,
+    ) -> Result<usize> {
+        let parsed = if url == "about:blank" || url.is_empty() {
+            None
+        } else {
+            let p = ssrf.validate_url(url)?;
+            scope.check_url(&p)?;
+            Some(p)
+        };
+
+        let slot = create_tab_slot(
+            Arc::clone(&self.transport),
+            self.browser_context_id.as_deref(),
+            Arc::new(ssrf.clone()),
+            Arc::new(scope.clone()),
+            self.headed,
+            Arc::clone(&self.dialogs),
+            Arc::clone(&self.diagnostics),
+            Arc::clone(&self.dialog_policy),
+        )
+        .await?;
+
+        self.tabs.push(slot);
+        self.active_tab_idx = self.tabs.len() - 1;
+        let idx = self.active_tab_idx;
+
+        if self.headed {
+            let _ = self
+                .transport
+                .send_session(self.active_cdp_session_id(), "Page.bringToFront", json!({}))
+                .await;
+        }
+
+        if let Some(u) = parsed {
+            self.transport
+                .send_session(
+                    self.active_cdp_session_id(),
+                    "Page.navigate",
+                    json!({ "url": u.as_str() }),
+                )
+                .await?;
+            self.wait_for_settle(Duration::from_secs(10)).await;
+        }
+
+        self.last_used = Instant::now();
+        Ok(idx)
+    }
+
+    /// Lists all open tabs inside this session with title, redacted URL, and active indicator.
+    pub async fn list_tabs(&self) -> Vec<TabInfo> {
+        let mut out = Vec::with_capacity(self.tabs.len());
+        for (index, tab) in self.tabs.iter().enumerate() {
+            let mut title = String::new();
+            let mut url = String::from("about:blank");
+            if let Ok(res) = self
+                .transport
+                .send_session(
+                    &tab.cdp_session_id,
+                    "Runtime.evaluate",
+                    json!({
+                        "expression": "JSON.stringify({title: document.title || '', url: location.href || ''})",
+                        "returnByValue": true
+                    }),
+                )
+                .await
+            {
+                if let Some(s) = res.pointer("/result/value").and_then(Value::as_str) {
+                    if let Ok(v) = serde_json::from_str::<Value>(s) {
+                        title = v
+                            .get("title")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string();
+                        url = v
+                            .get("url")
+                            .and_then(Value::as_str)
+                            .unwrap_or("about:blank")
+                            .to_string();
+                    }
+                }
+            }
+            out.push(TabInfo {
+                index,
+                title,
+                url: SecretRedactor::redact_url(&url),
+                active: index == self.active_tab_idx,
+            });
+        }
+        out
+    }
+
+    /// Switches the active tab by zero-based index.
+    pub async fn switch_tab(&mut self, index: usize) -> Result<()> {
+        if index >= self.tabs.len() {
+            return Err(BrowError::InvalidAction(format!(
+                "tab index {index} out of range (open tabs: {})",
+                self.tabs.len()
+            )));
+        }
+        self.active_tab_idx = index;
+        if self.headed {
+            let _ = self
+                .transport
+                .send_session(self.active_cdp_session_id(), "Page.bringToFront", json!({}))
+                .await;
+        }
+        self.last_used = Instant::now();
+        Ok(())
+    }
+
+    /// Closes a tab by index (or the active tab if `None`). Refuses to close the last remaining tab.
+    pub async fn close_tab(&mut self, index: Option<usize>) -> Result<usize> {
+        if self.tabs.len() <= 1 {
+            return Err(BrowError::InvalidAction(
+                "cannot close the last remaining tab in a session".to_string(),
+            ));
+        }
+        let target_idx = index.unwrap_or(self.active_tab_idx);
+        if target_idx >= self.tabs.len() {
+            return Err(BrowError::InvalidAction(format!(
+                "tab index {target_idx} out of range"
+            )));
+        }
+        let tab = self.tabs.remove(target_idx);
+        tab.abort_guard();
+        let _ = self
+            .transport
+            .send("Target.closeTarget", json!({ "targetId": tab.target_id }))
+            .await;
+
+        if self.active_tab_idx >= self.tabs.len() {
+            self.active_tab_idx = self.tabs.len() - 1;
+        }
+        self.last_used = Instant::now();
+        Ok(target_idx)
+    }
+
+    /// Captures a PNG screenshot of the active tab, writes it to `screenshot_dir`,
+    /// and returns `(saved_file_path, base64_png)`.
+    pub async fn capture_screenshot(
+        &self,
+        full_page: bool,
+        custom_name: Option<&str>,
+    ) -> Result<(String, String)> {
+        let params = json!({
+            "format": "png",
+            "captureBeyondViewport": full_page,
+            "fromSurface": true
+        });
+        let res = self
+            .transport
+            .send_session(
+                self.active_cdp_session_id(),
+                "Page.captureScreenshot",
+                params,
+            )
+            .await?;
+
+        let data_b64 = res
+            .get("data")
+            .and_then(Value::as_str)
+            .ok_or_else(|| BrowError::Cdp("Page.captureScreenshot returned no data".into()))?
+            .to_string();
+
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(&data_b64)
+            .map_err(|e| BrowError::Parse(format!("invalid screenshot base64: {e}")))?;
+
+        std::fs::create_dir_all(&self.screenshot_dir)?;
+        let ts = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_millis());
+        let safe_name = custom_name
+            .map(|n| {
+                n.chars()
+                    .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+                    .take(40)
+                    .collect::<String>()
+            })
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| format!("snap-{ts}"));
+        let file_path = self.screenshot_dir.join(format!("{safe_name}.png"));
+        std::fs::write(&file_path, &bytes)?;
+
+        Ok((file_path.display().to_string(), data_b64))
+    }
+
+    /// Drains captured JS dialog messages for inclusion in `PageResult`.
+    pub fn take_dialogs(&self) -> Vec<String> {
+        self.dialogs
+            .lock()
+            .map(|mut g| std::mem::take(&mut *g))
+            .unwrap_or_default()
+    }
+
+    /// Returns a snapshot of captured redacted console/log/network diagnostics.
+    pub fn read_diagnostics(&self) -> Vec<DiagnosticEntry> {
+        self.diagnostics
+            .lock()
+            .map(|g| g.clone())
+            .unwrap_or_default()
+    }
+
+    /// Clears captured diagnostics (e.g. on fresh top-level navigation).
+    pub fn clear_diagnostics(&self) {
+        if let Ok(mut g) = self.diagnostics.lock() {
+            g.clear();
+        }
+    }
+
     /// Navigates to `url` after SSRF/Scope validation, waits for JS/DOM settle,
     /// and returns a sanitized semantic snapshot (with optional delta diff).
     #[allow(clippy::too_many_arguments)]
@@ -62,11 +322,12 @@ impl BrowserSession {
         scope.check_url(&parsed)?;
 
         self.last_used = Instant::now();
+        self.clear_diagnostics();
 
         let nav_res = self
             .transport
             .send_session(
-                &self.cdp_session_id,
+                self.active_cdp_session_id(),
                 "Page.navigate",
                 json!({ "url": parsed.as_str() }),
             )
@@ -82,8 +343,16 @@ impl BrowserSession {
 
         self.wait_for_settle(Duration::from_secs(10)).await;
 
+        if mode == BrowseMode::Screenshot {
+            match self.capture_screenshot(false, None).await {
+                Ok(shot) => self.last_screenshot = Some(shot),
+                Err(e) => warn!("screenshot capture failed: {e}"),
+            }
+        }
+
+        let include_diag = mode == BrowseMode::Diagnostics;
         let page = self
-            .extract_snapshot(url, delta, sanitizer, mode, use_delta, start)
+            .extract_snapshot(url, delta, sanitizer, mode, use_delta, include_diag, start)
             .await?;
 
         if let Some(host) = parsed.host_str() {
@@ -103,10 +372,10 @@ impl BrowserSession {
             let probe = self
                 .transport
                 .send_session(
-                    &self.cdp_session_id,
+                    self.active_cdp_session_id(),
                     "Runtime.evaluate",
                     json!({
-                        "expression": "JSON.stringify({ready: document.readyState, len: (document.body ? document.body.innerText.length : 0), hasRoot: !!document.querySelector('#root,#app,#__next')})",
+                        "expression": "JSON.stringify({ready: document.readyState, len: (document.body ? document.body.innerText.length : 0)})",
                         "returnByValue": true
                     }),
                 )
@@ -119,7 +388,6 @@ impl BrowserSession {
                         let len = info.get("len").and_then(Value::as_u64).unwrap_or(0) as usize;
 
                         if ready == "complete" && last_len == Some(len) {
-                            // Require at least 2 consecutive stable polls (or immediate if meaningful content exists).
                             stable_ticks += 1;
                             if stable_ticks >= 2 && (len > 0 || stable_ticks >= 4) {
                                 return;
@@ -136,19 +404,21 @@ impl BrowserSession {
     }
 
     /// Runs the DOM extractor JS in the active tab and converts it into a `PageResult`.
+    #[allow(clippy::too_many_arguments)]
     pub async fn extract_snapshot(
-        &self,
+        &mut self,
         requested_url: &str,
         delta: &DeltaEngine,
         sanitizer: &ContentSanitizer,
         mode: BrowseMode,
         use_delta: bool,
+        include_diagnostics: bool,
         start: Instant,
     ) -> Result<PageResult> {
         let eval = self
             .transport
             .send_session(
-                &self.cdp_session_id,
+                self.active_cdp_session_id(),
                 "Runtime.evaluate",
                 json!({
                     "expression": DOM_EXTRACT_JS,
@@ -170,7 +440,36 @@ impl BrowserSession {
         let payload: DomExtractPayload = serde_json::from_value(value)
             .map_err(|e| BrowError::Parse(format!("failed to decode DOM extract payload: {e}")))?;
 
-        let formatted = format_dom_payload(&payload, mode);
+        let diagnostics = if include_diagnostics || mode == BrowseMode::Diagnostics {
+            self.read_diagnostics()
+        } else {
+            Vec::new()
+        };
+        let dialogs = self.take_dialogs();
+        let tabs = if self.tabs.len() > 1 {
+            self.list_tabs().await
+        } else {
+            Vec::new()
+        };
+        let (screenshot_path, screenshot_base64) = match self.last_screenshot.take() {
+            Some((p, b)) => (Some(p), Some(b)),
+            None => (None, None),
+        };
+
+        let formatted = if mode == BrowseMode::Diagnostics {
+            if diagnostics.is_empty() {
+                "(no console errors or failed HTTP responses recorded)".to_string()
+            } else {
+                diagnostics
+                    .iter()
+                    .map(|d| format!("[{}:{}] {}", d.kind, d.level, d.text))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            }
+        } else {
+            format_dom_payload(&payload, mode)
+        };
+
         let sanitized = sanitizer.sanitize(&formatted);
         let delta_res =
             delta.compute_and_update(&self.session_id, &payload.url, &sanitized.text, use_delta);
@@ -196,23 +495,34 @@ impl BrowserSession {
             headers: None,
             active_modal: payload.active_modal,
             security_warnings: sanitized.warnings,
+            tabs,
+            dialogs,
+            diagnostics,
+            auth_notice: payload.auth_notice,
+            screenshot_path,
+            screenshot_base64,
             error: None,
         })
     }
 
     pub async fn close(&self) {
-        self._guard_task.abort();
-        let _ = self
-            .transport
-            .send("Target.closeTarget", json!({ "targetId": self.target_id }))
-            .await;
-        let _ = self
-            .transport
-            .send(
-                "Target.disposeBrowserContext",
-                json!({ "browserContextId": self.browser_context_id }),
-            )
-            .await;
+        for tab in &self.tabs {
+            tab.abort_guard();
+            let _ = self
+                .transport
+                .send("Target.closeTarget", json!({ "targetId": tab.target_id }))
+                .await;
+        }
+        // Only dispose synthetic BrowserContexts; NEVER dispose the persistent default context.
+        if let Some(ref ctx_id) = self.browser_context_id {
+            let _ = self
+                .transport
+                .send(
+                    "Target.disposeBrowserContext",
+                    json!({ "browserContextId": ctx_id }),
+                )
+                .await;
+        }
     }
 
     /// Executes an atomic batch of actions in this session (implemented in `actions.rs`).
@@ -252,7 +562,7 @@ fn format_dom_payload(payload: &DomExtractPayload, mode: BrowseMode) -> String {
                 .iter()
                 .filter(|el| {
                     matches!(el.tag.as_str(), "input" | "select" | "textarea" | "button")
-                        || el.role == "button"
+                        || matches!(el.role.as_str(), "button" | "textbox" | "combobox")
                 })
                 .map(|el| {
                     let mut p = format!("[{}] <{}>", el.r#ref, el.tag);
@@ -279,11 +589,18 @@ fn format_dom_payload(payload: &DomExtractPayload, mode: BrowseMode) -> String {
             .as_ref()
             .and_then(|v| serde_json::to_string_pretty(v).ok())
             .unwrap_or_else(|| payload.markdown.clone()),
-        BrowseMode::Semantic => {
+        BrowseMode::Semantic | BrowseMode::Screenshot | BrowseMode::Diagnostics => {
             let mut out = String::new();
             if !payload.title.is_empty() {
                 out.push_str("# ");
                 out.push_str(&payload.title);
+                out.push('\n');
+            }
+            if let Some(ref notice) = payload.auth_notice {
+                out.push_str("[AUTH_NOTICE:");
+                out.push_str(&notice.kind);
+                out.push_str("] ");
+                out.push_str(&notice.message);
                 out.push('\n');
             }
             if let Some(ref modal) = payload.active_modal {
@@ -339,11 +656,12 @@ fn format_dom_payload(payload: &DomExtractPayload, mode: BrowseMode) -> String {
     }
 }
 
-/// Manages a lazily-launched shared `ChromeInstance` and isolated per-session `BrowserContext`s.
+/// Manages a lazily-launched shared `ChromeInstance` and isolated (or persistent) sessions.
 pub struct BrowserManager {
     ssrf: Arc<SsrfGuard>,
     scope: Arc<ScopeGate>,
-    headed: bool,
+    chrome_opts: ChromeLaunchOptions,
+    screenshot_dir: PathBuf,
     state: Mutex<BrowserManagerState>,
 }
 
@@ -361,10 +679,29 @@ impl BrowserManager {
 
     #[must_use]
     pub fn new_with_mode(ssrf: Arc<SsrfGuard>, scope: Arc<ScopeGate>, headed: bool) -> Self {
+        Self::new_with_config(
+            ssrf,
+            scope,
+            ChromeLaunchOptions {
+                headed,
+                ..ChromeLaunchOptions::default()
+            },
+            std::env::temp_dir().join("browrust-screenshots"),
+        )
+    }
+
+    #[must_use]
+    pub fn new_with_config(
+        ssrf: Arc<SsrfGuard>,
+        scope: Arc<ScopeGate>,
+        chrome_opts: ChromeLaunchOptions,
+        screenshot_dir: PathBuf,
+    ) -> Self {
         Self {
             ssrf,
             scope,
-            headed,
+            chrome_opts,
+            screenshot_dir,
             state: Mutex::new(BrowserManagerState {
                 chrome: None,
                 transport: None,
@@ -375,43 +712,50 @@ impl BrowserManager {
 
     async fn ensure_chrome(
         state: &mut BrowserManagerState,
-        headed: bool,
+        opts: &ChromeLaunchOptions,
     ) -> Result<Arc<CdpTransport>> {
         if let Some(ref transport) = state.transport {
             return Ok(Arc::clone(transport));
         }
-        let chrome = ChromeInstance::launch_with_options(headed).await?;
+        let chrome = ChromeInstance::launch_with_config(opts.clone()).await?;
         let transport = CdpTransport::connect(chrome.ws_url()).await?;
         info!(
             chrome_pid = chrome.pid(),
-            headed, "shared Chrome CDP transport connected"
+            headed = opts.headed,
+            persistent = chrome.is_persistent(),
+            attached = chrome.is_attached(),
+            "shared Chrome CDP transport connected"
         );
         state.chrome = Some(chrome);
         state.transport = Some(Arc::clone(&transport));
         Ok(transport)
     }
 
-    /// Takes ownership of the isolated `BrowserSession` for `session_id`,
-    /// lazily launching the shared Chrome daemon and creating a fresh `BrowserContext` on first use.
-    /// Call `release_session` when the operation finishes.
+    /// Takes ownership of the `BrowserSession` for `session_id`, lazily launching Chrome on first use.
     pub async fn acquire_session(&self, session_id: &str) -> Result<BrowserSession> {
         let mut state = self.state.lock().await;
         if let Some(existing) = state.sessions.remove(session_id) {
             return Ok(existing);
         }
-        let transport = Self::ensure_chrome(&mut state, self.headed).await?;
-        create_isolated_session(
+        let transport = Self::ensure_chrome(&mut state, &self.chrome_opts).await?;
+        let use_persistent_ctx = (self.chrome_opts.user_data_dir.is_some()
+            || self.chrome_opts.cdp_url.is_some())
+            && !session_id.starts_with("incognito:")
+            && !session_id.starts_with("ephemeral:");
+
+        create_browser_session(
             session_id,
             transport,
             Arc::clone(&self.ssrf),
             Arc::clone(&self.scope),
-            self.headed,
+            self.chrome_opts.headed,
+            use_persistent_ctx,
+            self.screenshot_dir.clone(),
         )
         .await
     }
 
-    /// Returns a session to the warm pool, evicting the oldest idle `BrowserContext`
-    /// once `MAX_ACTIVE_SESSIONS` is reached so abandoned tabs never bloat memory.
+    /// Returns a session to the warm pool, evicting the oldest idle session once limit is reached.
     pub async fn release_session(&self, session: BrowserSession, err: Option<&BrowError>) {
         const MAX_ACTIVE_SESSIONS: usize = 4;
 
@@ -444,9 +788,55 @@ impl BrowserManager {
             }
         };
         if let Some(old) = evicted {
-            debug!(session_id = %old.session_id, "evicting oldest idle BrowserContext");
+            debug!(session_id = %old.session_id, "evicting oldest idle BrowserSession");
             old.close().await;
         }
+    }
+
+    /// Exports all cookies from the active Chrome profile in Playwright-compatible `storageState` JSON format.
+    pub async fn export_storage_state(&self) -> Result<Value> {
+        let mut state = self.state.lock().await;
+        let transport = Self::ensure_chrome(&mut state, &self.chrome_opts).await?;
+        let res = transport.send("Storage.getCookies", json!({})).await?;
+        let cookies = res.get("cookies").cloned().unwrap_or_else(|| json!([]));
+        Ok(json!({
+            "cookies": cookies,
+            "origins": []
+        }))
+    }
+
+    /// Imports Playwright-compatible `storageState` cookies into the active Chrome profile.
+    pub async fn import_storage_state(&self, storage_state: &Value) -> Result<usize> {
+        let cookies = storage_state
+            .get("cookies")
+            .and_then(Value::as_array)
+            .ok_or_else(|| BrowError::Parse("storageState JSON missing 'cookies' array".into()))?;
+        if cookies.is_empty() {
+            return Ok(0);
+        }
+        let mut state = self.state.lock().await;
+        let transport = Self::ensure_chrome(&mut state, &self.chrome_opts).await?;
+        let session = create_browser_session(
+            "__import_state",
+            Arc::clone(&transport),
+            Arc::clone(&self.ssrf),
+            Arc::clone(&self.scope),
+            false,
+            true,
+            self.screenshot_dir.clone(),
+        )
+        .await?;
+
+        let set_res = transport
+            .send_session(
+                session.active_cdp_session_id(),
+                "Network.setCookies",
+                json!({ "cookies": cookies }),
+            )
+            .await;
+        session.close().await;
+        set_res?;
+        Ok(cookies.len())
     }
 
     pub async fn close_session(&self, session_id: &str) {
@@ -456,23 +846,44 @@ impl BrowserManager {
         }
     }
 
-    pub async fn stats(&self) -> (Option<u32>, bool, usize) {
+    pub async fn stats(&self) -> (Option<u32>, bool, usize, bool, bool) {
         let state = self.state.lock().await;
         let pid = state.chrome.as_ref().map(ChromeInstance::pid);
         let running = state.chrome.is_some();
+        let persistent = self.chrome_opts.user_data_dir.is_some()
+            || state
+                .chrome
+                .as_ref()
+                .is_some_and(ChromeInstance::is_persistent);
+        let attached = self.chrome_opts.cdp_url.is_some()
+            || state
+                .chrome
+                .as_ref()
+                .is_some_and(ChromeInstance::is_attached);
         let sessions = state.sessions.len();
-        (pid, running, sessions)
+        (pid, running, sessions, persistent, attached)
     }
 
     pub async fn shutdown(&self) {
-        let (sessions, chrome) = {
+        let (sessions, transport, chrome) = {
             let mut state = self.state.lock().await;
-            state.transport = None;
+            let t = state.transport.take();
             let s: Vec<BrowserSession> = state.sessions.drain().map(|(_, v)| v).collect();
-            (s, state.chrome.take())
+            (s, t, state.chrome.take())
         };
         for s in sessions {
             s.close().await;
+        }
+        if let Some(ref c) = chrome {
+            if c.is_attached() {
+                return;
+            }
+        }
+        if let Some(t) = transport {
+            // Request graceful shutdown so Chrome flushes persistent cookies/LocalStorage to disk.
+            let _ = t
+                .send_with_timeout("Browser.close", json!({}), None, Duration::from_secs(2))
+                .await;
         }
         if let Some(mut c) = chrome {
             c.shutdown().await;
@@ -480,34 +891,105 @@ impl BrowserManager {
     }
 }
 
-async fn create_isolated_session(
+async fn create_browser_session(
     session_id: &str,
     transport: Arc<CdpTransport>,
     ssrf: Arc<SsrfGuard>,
     scope: Arc<ScopeGate>,
     headed: bool,
+    use_persistent_context: bool,
+    screenshot_dir: PathBuf,
 ) -> Result<BrowserSession> {
-    let ctx_res = transport
-        .send(
-            "Target.createBrowserContext",
-            json!({ "disposeOnDetach": true }),
-        )
-        .await?;
-    let browser_context_id = ctx_res
-        .get("browserContextId")
-        .and_then(Value::as_str)
-        .ok_or_else(|| BrowError::Cdp("missing browserContextId".to_string()))?
-        .to_string();
+    let browser_context_id = if use_persistent_context {
+        None
+    } else {
+        let ctx_res = transport
+            .send(
+                "Target.createBrowserContext",
+                json!({ "disposeOnDetach": true }),
+            )
+            .await?;
+        let id = ctx_res
+            .get("browserContextId")
+            .and_then(Value::as_str)
+            .ok_or_else(|| BrowError::Cdp("missing browserContextId".to_string()))?
+            .to_string();
+        Some(id)
+    };
 
-    let target_res = transport
-        .send(
-            "Target.createTarget",
-            json!({
-                "url": "about:blank",
-                "browserContextId": browser_context_id
-            }),
-        )
-        .await?;
+    let dialogs = Arc::new(StdMutex::new(Vec::new()));
+    let diagnostics = Arc::new(StdMutex::new(Vec::new()));
+    let dialog_policy = Arc::new(StdMutex::new(DialogPolicy::AutoDismiss));
+
+    let slot = create_tab_slot(
+        Arc::clone(&transport),
+        browser_context_id.as_deref(),
+        ssrf,
+        scope,
+        headed,
+        Arc::clone(&dialogs),
+        Arc::clone(&diagnostics),
+        Arc::clone(&dialog_policy),
+    )
+    .await?;
+
+    if headed {
+        let _ = transport
+            .send_session(&slot.cdp_session_id, "Page.bringToFront", json!({}))
+            .await;
+        // Close the leftover default about:blank startup window so only 1 clean Chrome window shows.
+        if let Ok(targets_res) = transport.send("Target.getTargets", json!({})).await {
+            if let Some(infos) = targets_res.get("targetInfos").and_then(Value::as_array) {
+                for info in infos {
+                    let t_type = info.get("type").and_then(Value::as_str).unwrap_or("");
+                    let t_url = info.get("url").and_then(Value::as_str).unwrap_or("");
+                    let t_id = info.get("targetId").and_then(Value::as_str).unwrap_or("");
+                    if t_type == "page"
+                        && t_url == "about:blank"
+                        && !t_id.is_empty()
+                        && t_id != slot.target_id
+                    {
+                        let _ = transport
+                            .send("Target.closeTarget", json!({ "targetId": t_id }))
+                            .await;
+                    }
+                }
+            }
+        }
+    }
+
+    Ok(BrowserSession {
+        session_id: session_id.to_string(),
+        browser_context_id,
+        tabs: vec![slot],
+        active_tab_idx: 0,
+        transport,
+        headed,
+        last_used: Instant::now(),
+        dialogs,
+        diagnostics,
+        dialog_policy,
+        screenshot_dir,
+        last_screenshot: None,
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn create_tab_slot(
+    transport: Arc<CdpTransport>,
+    browser_context_id: Option<&str>,
+    ssrf: Arc<SsrfGuard>,
+    scope: Arc<ScopeGate>,
+    headed: bool,
+    dialogs: Arc<StdMutex<Vec<String>>>,
+    diagnostics: Arc<StdMutex<Vec<DiagnosticEntry>>>,
+    dialog_policy: Arc<StdMutex<DialogPolicy>>,
+) -> Result<TabSlot> {
+    let mut create_params = json!({ "url": "about:blank" });
+    if let Some(ctx_id) = browser_context_id {
+        create_params["browserContextId"] = Value::String(ctx_id.to_string());
+    }
+    let target_res = transport.send("Target.createTarget", create_params).await?;
     let target_id = target_res
         .get("targetId")
         .and_then(Value::as_str)
@@ -526,39 +1008,20 @@ async fn create_isolated_session(
         .ok_or_else(|| BrowError::Cdp("missing flattened sessionId".to_string()))?
         .to_string();
 
-    // Enable core domains.
     transport
         .send_session(&cdp_session_id, "Page.enable", json!({}))
         .await?;
     transport
         .send_session(&cdp_session_id, "Network.enable", json!({}))
         .await?;
+    let _ = transport
+        .send_session(&cdp_session_id, "Runtime.enable", json!({}))
+        .await;
+    let _ = transport
+        .send_session(&cdp_session_id, "Log.enable", json!({}))
+        .await;
 
-    // Block heavy non-semantic resources in headless mode; keep full visuals in headed mode.
-    if headed {
-        let _ = transport
-            .send_session(&cdp_session_id, "Page.bringToFront", json!({}))
-            .await;
-        // Close the leftover default about:blank startup window so only 1 clean Chrome window shows.
-        if let Ok(targets_res) = transport.send("Target.getTargets", json!({})).await {
-            if let Some(infos) = targets_res.get("targetInfos").and_then(Value::as_array) {
-                for info in infos {
-                    let t_type = info.get("type").and_then(Value::as_str).unwrap_or("");
-                    let t_url = info.get("url").and_then(Value::as_str).unwrap_or("");
-                    let t_id = info.get("targetId").and_then(Value::as_str).unwrap_or("");
-                    if t_type == "page"
-                        && t_url == "about:blank"
-                        && !t_id.is_empty()
-                        && t_id != target_id
-                    {
-                        let _ = transport
-                            .send("Target.closeTarget", json!({ "targetId": t_id }))
-                            .await;
-                    }
-                }
-            }
-        }
-    } else {
+    if !headed {
         let _ = transport
             .send_session(
                 &cdp_session_id,
@@ -568,65 +1031,207 @@ async fn create_isolated_session(
             .await;
     }
 
-    // Install CDP-level Fetch interceptor to block SSRF redirects, IMDS, and out-of-scope fetches.
     let mut rx: broadcast::Receiver<CdpEvent> = transport.subscribe();
     let guard_transport = Arc::clone(&transport);
     let guard_sid = cdp_session_id.clone();
+
     let guard_task = tokio::spawn(async move {
         loop {
             match rx.recv().await {
-                Ok(evt) if evt.method == "Fetch.requestPaused" => {
-                    if evt.session_id.as_deref() != Some(guard_sid.as_str()) {
-                        continue;
-                    }
-                    let req_id = match evt.params.get("requestId").and_then(Value::as_str) {
-                        Some(id) => id.to_string(),
-                        None => continue,
-                    };
-                    let req_url = evt
-                        .params
-                        .pointer("/request/url")
-                        .and_then(Value::as_str)
-                        .unwrap_or("")
-                        .to_string();
+                Ok(evt) if evt.session_id.as_deref() == Some(guard_sid.as_str()) => {
+                    match evt.method.as_str() {
+                        "Fetch.requestPaused" => {
+                            let req_id = match evt.params.get("requestId").and_then(Value::as_str) {
+                                Some(id) => id.to_string(),
+                                None => continue,
+                            };
+                            let req_url = evt
+                                .params
+                                .pointer("/request/url")
+                                .and_then(Value::as_str)
+                                .unwrap_or("")
+                                .to_string();
 
-                    let t = Arc::clone(&guard_transport);
-                    let sid = guard_sid.clone();
-                    let ssrf_c = Arc::clone(&ssrf);
-                    let scope_c = Arc::clone(&scope);
+                            let t = Arc::clone(&guard_transport);
+                            let sid = guard_sid.clone();
+                            let ssrf_c = Arc::clone(&ssrf);
+                            let scope_c = Arc::clone(&scope);
 
-                    tokio::spawn(async move {
-                        let allowed = if req_url.starts_with("about:") {
-                            true
-                        } else {
-                            match ssrf_c.validate_url(&req_url) {
-                                Ok(parsed) => scope_c.check_url(&parsed).is_ok(),
-                                Err(_) => false,
-                            }
-                        };
+                            tokio::spawn(async move {
+                                let allowed = if req_url.starts_with("about:") {
+                                    true
+                                } else {
+                                    match ssrf_c.validate_url(&req_url) {
+                                        Ok(parsed) => scope_c.check_url(&parsed).is_ok(),
+                                        Err(_) => false,
+                                    }
+                                };
 
-                        if allowed {
-                            let _ = t
-                                .send_session(
-                                    &sid,
-                                    "Fetch.continueRequest",
-                                    json!({ "requestId": req_id }),
-                                )
-                                .await;
-                        } else {
-                            debug!(url = %req_url, "CDP Fetch interceptor blocked disallowed URL");
-                            let _ = t
-                                .send_session(
-                                    &sid,
-                                    "Fetch.failRequest",
-                                    json!({
-                                        "requestId": req_id,
-                                        "errorReason": "BlockedByClient"
-                                    }),
-                                )
-                                .await;
+                                if allowed {
+                                    let _ = t
+                                        .send_session(
+                                            &sid,
+                                            "Fetch.continueRequest",
+                                            json!({ "requestId": req_id }),
+                                        )
+                                        .await;
+                                } else {
+                                    debug!(url = %req_url, "CDP Fetch interceptor blocked disallowed URL");
+                                    let _ = t
+                                        .send_session(
+                                            &sid,
+                                            "Fetch.failRequest",
+                                            json!({
+                                                "requestId": req_id,
+                                                "errorReason": "BlockedByClient"
+                                            }),
+                                        )
+                                        .await;
+                                }
+                            });
                         }
-                    });
+                        "Page.javascriptDialogOpening" => {
+                            let dtype = evt
+                                .params
+                                .get("type")
+                                .and_then(Value::as_str)
+                                .unwrap_or("alert");
+                            let msg = evt
+                                .params
+                                .get("message")
+                                .and_then(Value::as_str)
+                                .unwrap_or("");
+                            let clean_msg = SecretRedactor::redact_text(msg);
+                            push_bounded(
+                                &dialogs,
+                                format!("[dialog:{dtype}] {clean_msg}"),
+                                MAX_DIALOGS,
+                            );
+
+                            let (accept, prompt_text) = match dialog_policy.lock() {
+                                Ok(mut policy) => match *policy {
+                                    DialogPolicy::AcceptOnce(ref txt) => {
+                                        let out = (true, txt.clone());
+                                        *policy = DialogPolicy::AutoDismiss;
+                                        out
+                                    }
+                                    DialogPolicy::DismissOnce => {
+                                        *policy = DialogPolicy::AutoDismiss;
+                                        (false, None)
+                                    }
+                                    DialogPolicy::AutoDismiss => (false, None),
+                                },
+                                Err(_) => (false, None),
+                            };
+
+                            let t = Arc::clone(&guard_transport);
+                            let sid = guard_sid.clone();
+                            tokio::spawn(async move {
+                                let mut params = json!({ "accept": accept });
+                                if let Some(pt) = prompt_text {
+                                    params["promptText"] = Value::String(pt);
+                                }
+                                let _ = t
+                                    .send_session(&sid, "Page.handleJavaScriptDialog", params)
+                                    .await;
+                            });
+                        }
+                        "Runtime.consoleAPICalled" => {
+                            let level =
+                                evt.params.get("type").and_then(Value::as_str).unwrap_or("");
+                            if level == "error" || level == "warning" {
+                                let text = evt
+                                    .params
+                                    .get("args")
+                                    .and_then(Value::as_array)
+                                    .map(|args| {
+                                        args.iter()
+                                            .filter_map(|a| {
+                                                a.get("value")
+                                                    .and_then(Value::as_str)
+                                                    .map(str::to_string)
+                                                    .or_else(|| {
+                                                        a.get("description")
+                                                            .and_then(Value::as_str)
+                                                            .map(str::to_string)
+                                                    })
+                                            })
+                                            .collect::<Vec<_>>()
+                                            .join(" ")
+                                    })
+                                    .unwrap_or_default();
+                                if !text.is_empty() {
+                                    push_bounded(
+                                        &diagnostics,
+                                        DiagnosticEntry {
+                                            kind: "console".to_string(),
+                                            level: level.to_string(),
+                                            text: truncate_chars(
+                                                &SecretRedactor::redact_text(&text),
+                                                240,
+                                            ),
+                                        },
+                                        MAX_DIAGNOSTICS,
+                                    );
+                                }
+                            }
+                        }
+                        "Log.entryAdded" => {
+                            let level = evt
+                                .params
+                                .pointer("/entry/level")
+                                .and_then(Value::as_str)
+                                .unwrap_or("");
+                            if level == "error" {
+                                let text = evt
+                                    .params
+                                    .pointer("/entry/text")
+                                    .and_then(Value::as_str)
+                                    .unwrap_or("");
+                                if !text.is_empty() {
+                                    push_bounded(
+                                        &diagnostics,
+                                        DiagnosticEntry {
+                                            kind: "log".to_string(),
+                                            level: level.to_string(),
+                                            text: truncate_chars(
+                                                &SecretRedactor::redact_text(text),
+                                                240,
+                                            ),
+                                        },
+                                        MAX_DIAGNOSTICS,
+                                    );
+                                }
+                            }
+                        }
+                        "Network.responseReceived" => {
+                            let status = evt
+                                .params
+                                .pointer("/response/status")
+                                .and_then(Value::as_u64)
+                                .unwrap_or(0);
+                            if status >= 400 {
+                                let url = evt
+                                    .params
+                                    .pointer("/response/url")
+                                    .and_then(Value::as_str)
+                                    .unwrap_or("");
+                                push_bounded(
+                                    &diagnostics,
+                                    DiagnosticEntry {
+                                        kind: "network".to_string(),
+                                        level: "error".to_string(),
+                                        text: format!(
+                                            "HTTP {status} {}",
+                                            truncate_chars(&SecretRedactor::redact_url(url), 200)
+                                        ),
+                                    },
+                                    MAX_DIAGNOSTICS,
+                                );
+                            }
+                        }
+                        _ => {}
+                    }
                 }
                 Ok(_) => {}
                 Err(broadcast::error::RecvError::Lagged(_)) => continue,
@@ -648,14 +1253,28 @@ async fn create_isolated_session(
         )
         .await?;
 
-    Ok(BrowserSession {
-        session_id: session_id.to_string(),
-        browser_context_id,
+    Ok(TabSlot {
         target_id,
         cdp_session_id,
-        transport,
-        headed,
-        last_used: Instant::now(),
-        _guard_task: guard_task,
+        guard_task,
     })
+}
+
+fn push_bounded<T>(buf: &StdMutex<Vec<T>>, item: T, max: usize) {
+    if let Ok(mut g) = buf.lock() {
+        if g.len() >= max {
+            g.remove(0);
+        }
+        g.push(item);
+    }
+}
+
+fn truncate_chars(s: &str, max_chars: usize) -> String {
+    if s.chars().count() <= max_chars {
+        s.to_string()
+    } else {
+        let mut out: String = s.chars().take(max_chars).collect();
+        out.push_str("...");
+        out
+    }
 }

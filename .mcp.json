@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "browrust": {
+      "command": "browrust",
+      "args": ["mcp", "--safe-mode"]
+    }
+  }
+}

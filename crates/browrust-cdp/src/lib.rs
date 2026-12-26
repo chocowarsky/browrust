@@ -11,6 +11,6 @@ pub mod launcher;
 pub mod session;
 pub mod transport;
 
-pub use launcher::{find_browser_binary, ChromeInstance};
-pub use session::{BrowserManager, BrowserSession};
+pub use launcher::{find_browser_binary, launch_login_window, ChromeInstance, ChromeLaunchOptions};
+pub use session::{BrowserManager, BrowserSession, DialogPolicy};
 pub use transport::CdpTransport;

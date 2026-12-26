@@ -29,7 +29,7 @@ impl Default for HttpEngineConfig {
             max_batch_concurrency: 16,
             cache_capacity: 256,
             cache_ttl: Duration::from_secs(120),
-            user_agent: "browrust/0.1 (+https://github.com/chocowarsky/browrust)".to_string(),
+            user_agent: "browrust/0.2 (+https://github.com/chocowarsky/browrust)".to_string(),
         }
     }
 }
@@ -293,6 +293,12 @@ impl HttpEngine {
                 headers: headers_map,
                 active_modal: None,
                 security_warnings: sanitized.warnings,
+                tabs: Vec::new(),
+                dialogs: Vec::new(),
+                diagnostics: Vec::new(),
+                auth_notice: None,
+                screenshot_path: None,
+                screenshot_base64: None,
                 error: None,
             };
             return FetchOutcome::Complete(result);
@@ -383,7 +389,8 @@ impl HttpEngine {
         duration_ms: u64,
     ) -> FetchOutcome {
         let extracted = extract_html(body, final_url);
-        let decision = EscalationDetector::evaluate(status, body, &extracted);
+        let decision =
+            EscalationDetector::evaluate_with_url(status, body, &extracted, Some(final_url));
 
         let formatted = extracted.format_for_mode(mode);
         let sanitized = self.sanitizer.sanitize(&formatted);
@@ -422,6 +429,12 @@ impl HttpEngine {
             headers: headers.clone(),
             active_modal: extracted.active_modal.clone(),
             security_warnings: sanitized.warnings.clone(),
+            tabs: Vec::new(),
+            dialogs: Vec::new(),
+            diagnostics: Vec::new(),
+            auth_notice: None,
+            screenshot_path: None,
+            screenshot_base64: None,
             error: None,
         };
 
@@ -468,6 +481,12 @@ fn error_result(url: &str, err: BrowError, start: Instant) -> PageResult {
         headers: None,
         active_modal: None,
         security_warnings: Vec::new(),
+        tabs: Vec::new(),
+        dialogs: Vec::new(),
+        diagnostics: Vec::new(),
+        auth_notice: None,
+        screenshot_path: None,
+        screenshot_base64: None,
         error: Some(err.to_string()),
     }
 }

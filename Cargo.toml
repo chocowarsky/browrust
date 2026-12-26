@@ -9,7 +9,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 
@@ -20,6 +20,7 @@ browrust-cdp = { path = "crates/browrust-cdp" }
 browrust-daemon = { path = "crates/browrust-daemon" }
 
 anyhow = "1"
+base64 = "0.22"
 clap = { version = "4.5", features = ["derive"] }
 dirs = "6"
 futures-util = "0.3"

@@ -122,6 +122,8 @@ pub async fn run_benchmark() -> anyhow::Result<BenchmarkReport> {
         allow_private: false,
         safe_mode: false,
         headed: false,
+        persist: false,
+        cdp_url: None,
         allow_hosts: Vec::new(),
         deny_hosts: Vec::new(),
     };
@@ -139,6 +141,7 @@ pub async fn run_benchmark() -> anyhow::Result<BenchmarkReport> {
             delta: false,
             cache: false,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await?;
     let single_page_http_ms = t0_start.elapsed().as_secs_f64() * 1000.0;
@@ -154,6 +157,7 @@ pub async fn run_benchmark() -> anyhow::Result<BenchmarkReport> {
             delta: true,
             cache: true,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await?;
     let delta_saved_pct = repeat_http
@@ -181,6 +185,7 @@ pub async fn run_benchmark() -> anyhow::Result<BenchmarkReport> {
             delta: false,
             cache: false,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await?;
     let batch_8_pages_ms = b_start.elapsed().as_secs_f64() * 1000.0;
@@ -202,6 +207,7 @@ pub async fn run_benchmark() -> anyhow::Result<BenchmarkReport> {
             delta: false,
             cache: false,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await?;
     let p = &r.pages[0];
@@ -241,6 +247,7 @@ pub async fn run_benchmark() -> anyhow::Result<BenchmarkReport> {
             ],
             delta: false,
             safe_mode: Some(false),
+            include_diagnostics: false,
         })
         .await?;
     let single_page_browser_ms = r.page.duration_ms as f64;
@@ -280,6 +287,7 @@ pub async fn run_benchmark() -> anyhow::Result<BenchmarkReport> {
             delta: false,
             cache: false,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await?;
     let modal_ref = browse_t3.pages[0]
@@ -295,6 +303,7 @@ pub async fn run_benchmark() -> anyhow::Result<BenchmarkReport> {
             actions: vec![step(ActionKind::Click, Some(&modal_ref), None, None, None)],
             delta: false,
             safe_mode: Some(false),
+            include_diagnostics: false,
         })
         .await?;
     let misclicks = u32::from(r.page.content.contains("MISCLICK_DECOY"));
@@ -319,6 +328,7 @@ pub async fn run_benchmark() -> anyhow::Result<BenchmarkReport> {
             delta: false,
             cache: false,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await?;
     let p = &r.pages[0];
@@ -343,6 +353,7 @@ pub async fn run_benchmark() -> anyhow::Result<BenchmarkReport> {
             delta: false,
             cache: false,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await?;
     let dlg_ref = browse_t5.pages[0]
@@ -358,6 +369,7 @@ pub async fn run_benchmark() -> anyhow::Result<BenchmarkReport> {
             actions: vec![step(ActionKind::Click, Some(&dlg_ref), None, None, None)],
             delta: false,
             safe_mode: Some(false),
+            include_diagnostics: false,
         })
         .await?;
     let misclicks = u32::from(r.page.content.contains("MISCLICK_BG"));
@@ -382,6 +394,7 @@ pub async fn run_benchmark() -> anyhow::Result<BenchmarkReport> {
             delta: false,
             cache: false,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await?;
     let div_ref = browse_t6.pages[0]
@@ -397,6 +410,7 @@ pub async fn run_benchmark() -> anyhow::Result<BenchmarkReport> {
             actions: vec![step(ActionKind::Click, Some(&div_ref), None, None, None)],
             delta: false,
             safe_mode: Some(false),
+            include_diagnostics: false,
         })
         .await?;
     let ok = r.page.content.contains("DIV_BTN_OK:activated");
@@ -420,6 +434,7 @@ pub async fn run_benchmark() -> anyhow::Result<BenchmarkReport> {
             delta: false,
             cache: false,
             include_raw_headers: false,
+            include_diagnostics: false,
         })
         .await?;
     let p = &r.pages[0];
@@ -468,6 +483,7 @@ pub async fn run_benchmark() -> anyhow::Result<BenchmarkReport> {
             ],
             delta: false,
             safe_mode: Some(false),
+            include_diagnostics: false,
         })
         .await?;
     let ok = r.page.content.contains("WIZARD_OK:browrust:sg");

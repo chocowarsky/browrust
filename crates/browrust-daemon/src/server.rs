@@ -2,11 +2,12 @@ use crate::auth::{
     default_state_dir, endpoint_file_path, generate_token, verify_token_ct, write_endpoint,
     DaemonEndpoint,
 };
-use browrust_cdp::BrowserManager;
+use browrust_cdp::{BrowserManager, ChromeLaunchOptions};
 use browrust_core::{
-    BrowError, BrowseRequest, BrowseResponse, ContentSanitizer, DaemonCommand, DaemonReply,
-    DaemonStats, DeltaEngine, DomainTier, DomainTierLedger, InteractRequest, InteractResponse,
-    PageResult, Result, ScopeGate, SecretRedactor, SsrfGuard, SsrfPolicy,
+    BrowError, BrowseMode, BrowseRequest, BrowseResponse, ContentSanitizer, DaemonCommand,
+    DaemonReply, DaemonStats, DeltaEngine, DomainTier, DomainTierLedger, InteractRequest,
+    InteractResponse, PageResult, ProfileManager, Result, ScopeGate, SecretRedactor, SsrfGuard,
+    SsrfPolicy,
 };
 use browrust_http::{FetchOutcome, HttpEngine, HttpEngineConfig};
 use std::path::PathBuf;
@@ -26,6 +27,8 @@ pub struct DaemonConfig {
     pub allow_private: bool,
     pub safe_mode: bool,
     pub headed: bool,
+    pub persist: bool,
+    pub cdp_url: Option<String>,
     pub allow_hosts: Vec<String>,
     pub deny_hosts: Vec<String>,
     pub idle_timeout: Duration,
@@ -40,6 +43,8 @@ impl Default for DaemonConfig {
             allow_private: false,
             safe_mode: false,
             headed: false,
+            persist: false,
+            cdp_url: None,
             allow_hosts: Vec::new(),
             deny_hosts: Vec::new(),
             idle_timeout: Duration::from_secs(600),
@@ -48,6 +53,7 @@ impl Default for DaemonConfig {
 }
 
 struct DaemonState {
+    profile: String,
     token: String,
     allow_loopback: bool,
     safe_mode: bool,
@@ -103,7 +109,10 @@ impl DaemonState {
             // Placeholder slot to preserve request URL order.
             pages.push(make_err_page(raw_url, BrowError::Daemon("pending".into())));
 
-            if req.force_browser || (known_browser && !req.cache) {
+            if req.force_browser
+                || matches!(req.mode, BrowseMode::Screenshot | BrowseMode::Diagnostics)
+                || (known_browser && !req.cache)
+            {
                 to_browser.push((idx, raw_url.clone(), None));
             } else {
                 http_urls.push((idx, raw_url.clone()));
@@ -153,11 +162,16 @@ impl DaemonState {
 
             let res = match self.browser.acquire_session(&sid).await {
                 Ok(mut session) => {
-                    let out = session
+                    let mut out = session
                         .navigate_and_extract(
                             &url, &ssrf, &scope, &delta, &sanitizer, &ledger, mode, use_delta,
                         )
                         .await;
+                    if let Ok(ref mut page) = out {
+                        if req.include_diagnostics && page.diagnostics.is_empty() {
+                            page.diagnostics = session.read_diagnostics();
+                        }
+                    }
                     self.browser
                         .release_session(session, out.as_ref().err())
                         .await;
@@ -215,6 +229,8 @@ impl DaemonState {
         let actions = req.actions;
         let use_delta = req.delta;
 
+        let include_diag = req.include_diagnostics;
+
         let mut session = self.browser.acquire_session(&sid).await?;
         let nav_res = if let Some(ref url) = nav_url {
             session
@@ -225,7 +241,7 @@ impl DaemonState {
                     &delta,
                     &sanitizer,
                     &ledger,
-                    browrust_core::BrowseMode::Semantic,
+                    BrowseMode::Semantic,
                     false,
                 )
                 .await
@@ -243,8 +259,9 @@ impl DaemonState {
                         nav_url.as_deref().unwrap_or(""),
                         &delta,
                         &sanitizer,
-                        browrust_core::BrowseMode::Semantic,
+                        BrowseMode::Semantic,
                         use_delta,
+                        include_diag,
                         start,
                     )
                     .await;
@@ -272,7 +289,8 @@ impl DaemonState {
     }
 
     async fn stats(&self) -> DaemonStats {
-        let (chrome_pid, chrome_running, active_sessions) = self.browser.stats().await;
+        let (chrome_pid, chrome_running, active_sessions, persistent, attached_cdp) =
+            self.browser.stats().await;
         DaemonStats {
             daemon_pid: std::process::id(),
             chrome_pid,
@@ -286,21 +304,45 @@ impl DaemonState {
             allow_loopback: self.allow_loopback,
             safe_mode: self.safe_mode,
             uptime_secs: self.started_at.elapsed().as_secs(),
+            profile: self.profile.clone(),
+            persistent,
+            attached_cdp,
         }
     }
 }
 
 /// Runs the shared warm `browrust` daemon on `127.0.0.1:0` until shutdown or idle timeout.
 pub async fn run_daemon(config: DaemonConfig) -> Result<()> {
+    let mut allow_hosts = config.allow_hosts.clone();
+    let mut deny_hosts = config.deny_hosts.clone();
+    let mut effective_safe_mode = config.safe_mode;
+
+    let user_data_dir = if config.persist && config.cdp_url.is_none() {
+        let mgr = ProfileManager::new(config.state_dir.join("profiles"));
+        let (meta, chrome_dir) = mgr.get_or_create(&config.profile)?;
+        if allow_hosts.is_empty() && !meta.allow_hosts.is_empty() {
+            allow_hosts = meta.allow_hosts;
+        }
+        // Deny-wins union between explicit CLI flags and profile policy.
+        for d in meta.deny_hosts {
+            if !deny_hosts.contains(&d) {
+                deny_hosts.push(d);
+            }
+        }
+        if let Some(p_safe) = meta.safe_mode {
+            effective_safe_mode = effective_safe_mode || p_safe;
+        }
+        Some(chrome_dir)
+    } else {
+        None
+    };
+
     let ssrf = Arc::new(SsrfGuard::new(
         SsrfPolicy::default()
             .with_loopback(config.allow_loopback)
             .with_private(config.allow_private),
     ));
-    let scope = Arc::new(ScopeGate::from_patterns(
-        &config.allow_hosts,
-        &config.deny_hosts,
-    )?);
+    let scope = Arc::new(ScopeGate::from_patterns(&allow_hosts, &deny_hosts)?);
     let ledger = Arc::new(DomainTierLedger::new());
     let delta = Arc::new(DeltaEngine::new());
     let sanitizer = Arc::new(ContentSanitizer::new());
@@ -312,10 +354,16 @@ pub async fn run_daemon(config: DaemonConfig) -> Result<()> {
         Arc::clone(&sanitizer),
         HttpEngineConfig::default(),
     )?);
-    let browser = Arc::new(BrowserManager::new_with_mode(
+    let browser = Arc::new(BrowserManager::new_with_config(
         Arc::clone(&ssrf),
         Arc::clone(&scope),
-        config.headed,
+        ChromeLaunchOptions {
+            headed: config.headed,
+            user_data_dir,
+            cdp_url: config.cdp_url.clone(),
+            login_mode: false,
+        },
+        config.state_dir.join("screenshots"),
     ));
 
     let listener = TcpListener::bind("127.0.0.1:0").await?;
@@ -328,15 +376,18 @@ pub async fn run_daemon(config: DaemonConfig) -> Result<()> {
         token: token.clone(),
         pid: std::process::id(),
         allow_loopback: config.allow_loopback,
-        safe_mode: config.safe_mode,
+        safe_mode: effective_safe_mode,
         headed: config.headed,
+        persist: config.persist,
+        cdp_url: config.cdp_url.clone(),
     };
     write_endpoint(&ep_path, &endpoint)?;
 
     let state = Arc::new(DaemonState {
+        profile: config.profile.clone(),
         token,
         allow_loopback: config.allow_loopback,
-        safe_mode: config.safe_mode,
+        safe_mode: effective_safe_mode,
         ssrf,
         scope,
         http,
@@ -355,8 +406,10 @@ pub async fn run_daemon(config: DaemonConfig) -> Result<()> {
         pid = std::process::id(),
         port,
         profile = %config.profile,
+        persist = config.persist,
+        attached_cdp = config.cdp_url.is_some(),
         allow_loopback = config.allow_loopback,
-        safe_mode = config.safe_mode,
+        safe_mode = effective_safe_mode,
         "browrust daemon listening on loopback"
     );
 
@@ -549,6 +602,12 @@ fn make_err_page(url: &str, err: BrowError) -> PageResult {
         headers: None,
         active_modal: None,
         security_warnings: Vec::new(),
+        tabs: Vec::new(),
+        dialogs: Vec::new(),
+        diagnostics: Vec::new(),
+        auth_notice: None,
+        screenshot_path: None,
+        screenshot_base64: None,
         error: Some(err.to_string()),
     }
 }

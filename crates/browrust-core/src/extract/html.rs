@@ -145,7 +145,9 @@ impl ExtractedPage {
                         .unwrap_or_else(|_| self.markdown.clone())
                 }
             }
-            BrowseMode::Semantic => self.format_semantic(),
+            BrowseMode::Semantic | BrowseMode::Screenshot | BrowseMode::Diagnostics => {
+                self.format_semantic()
+            }
         }
     }
 

@@ -4,7 +4,7 @@ use browrust_daemon::{
     client::{DaemonClient, DaemonLaunchOptions},
     run_daemon, DaemonConfig,
 };
-use browrust_mcp::{bench, demo, mcp};
+use browrust_mcp::{bench, demo, mcp, profile_cmd, setup};
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 use std::time::Duration;
@@ -37,6 +37,12 @@ enum Commands {
         safe_mode: bool,
         #[arg(long)]
         headed: bool,
+        /// Use a persistent Chrome profile directory so cookies & logins survive restarts.
+        #[arg(long)]
+        persist: bool,
+        /// Attach to an already-running Chrome DevTools endpoint (loopback validated).
+        #[arg(long)]
+        cdp_url: Option<String>,
         #[arg(long = "allow-host")]
         allow_hosts: Vec<String>,
         #[arg(long = "deny-host")]
@@ -56,6 +62,10 @@ enum Commands {
         safe_mode: bool,
         #[arg(long)]
         headed: bool,
+        #[arg(long)]
+        persist: bool,
+        #[arg(long)]
+        cdp_url: Option<String>,
         #[arg(long = "allow-host")]
         allow_hosts: Vec<String>,
         #[arg(long = "deny-host")]
@@ -66,6 +76,8 @@ enum Commands {
     /// Fetch one or more URLs directly via the shared daemon and print semantic output.
     Fetch {
         urls: Vec<String>,
+        #[arg(long, default_value = "default")]
+        profile: String,
         #[arg(long, default_value = "cli")]
         session: String,
         #[arg(long)]
@@ -76,6 +88,43 @@ enum Commands {
         safe_mode: bool,
         #[arg(long)]
         headed: bool,
+        #[arg(long)]
+        persist: bool,
+        #[arg(long)]
+        cdp_url: Option<String>,
+        #[arg(long)]
+        include_diagnostics: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Manage persistent browser profiles, cookies, and manual account sign-ins.
+    Profile {
+        #[command(subcommand)]
+        action: ProfileCommands,
+    },
+    /// Auto-configure AI clients (Antigravity, Claude Code, Cursor, Windsurf, Gemini CLI, Codex) and install SKILL.md.
+    Setup {
+        #[arg(long, default_value = "auto")]
+        client: String,
+        #[arg(long, default_value = "default")]
+        profile: String,
+        #[arg(long)]
+        persist: bool,
+        #[arg(long)]
+        headed: bool,
+        #[arg(long)]
+        no_safe_mode: bool,
+        #[arg(long)]
+        dry_run: bool,
+        #[arg(long)]
+        no_skill: bool,
+    },
+    /// Run health checks (binary, browser, profiles, daemon, live MCP handshake, clients).
+    Doctor {
+        #[arg(long, default_value = "default")]
+        profile: String,
+        #[arg(long)]
+        state_dir: Option<PathBuf>,
         #[arg(long)]
         json: bool,
     },
@@ -105,6 +154,63 @@ enum Commands {
     },
 }
 
+#[derive(Debug, Subcommand)]
+enum ProfileCommands {
+    /// List all persistent profiles.
+    List {
+        #[arg(long)]
+        state_dir: Option<PathBuf>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Create a named persistent browser profile with optional security policy.
+    Create {
+        name: String,
+        #[arg(long)]
+        description: Option<String>,
+        #[arg(long)]
+        safe_mode: Option<bool>,
+        #[arg(long = "allow-host")]
+        allow_hosts: Vec<String>,
+        #[arg(long = "deny-host")]
+        deny_hosts: Vec<String>,
+        #[arg(long)]
+        state_dir: Option<PathBuf>,
+    },
+    /// Open a clean visible Chrome window so the owner signs into Google/GitHub/etc. once.
+    Login {
+        name: String,
+        #[arg(default_value = "https://accounts.google.com")]
+        url: String,
+        #[arg(long)]
+        state_dir: Option<PathBuf>,
+    },
+    /// Export cookies as Playwright-compatible storageState JSON.
+    ExportState {
+        name: String,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long)]
+        state_dir: Option<PathBuf>,
+    },
+    /// Import Playwright-compatible storageState JSON cookies into a profile.
+    ImportState {
+        name: String,
+        #[arg(long = "in")]
+        input: PathBuf,
+        #[arg(long)]
+        state_dir: Option<PathBuf>,
+    },
+    /// Delete a persistent profile and all stored browser data.
+    Delete {
+        name: String,
+        #[arg(long)]
+        yes: bool,
+        #[arg(long)]
+        state_dir: Option<PathBuf>,
+    },
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
@@ -123,6 +229,8 @@ async fn main() -> anyhow::Result<()> {
             allow_private,
             safe_mode,
             headed,
+            persist,
+            cdp_url,
             allow_hosts,
             deny_hosts,
         } => {
@@ -133,6 +241,8 @@ async fn main() -> anyhow::Result<()> {
                 allow_private,
                 safe_mode,
                 headed,
+                persist,
+                cdp_url,
                 allow_hosts,
                 deny_hosts,
             })
@@ -145,6 +255,8 @@ async fn main() -> anyhow::Result<()> {
             allow_private,
             safe_mode,
             headed,
+            persist,
+            cdp_url,
             allow_hosts,
             deny_hosts,
             idle_secs,
@@ -156,6 +268,8 @@ async fn main() -> anyhow::Result<()> {
                 allow_private,
                 safe_mode,
                 headed,
+                persist,
+                cdp_url,
                 allow_hosts,
                 deny_hosts,
                 idle_timeout: Duration::from_secs(idle_secs),
@@ -164,17 +278,24 @@ async fn main() -> anyhow::Result<()> {
         }
         Commands::Fetch {
             urls,
+            profile,
             session,
             force_browser,
             allow_loopback,
             safe_mode,
             headed,
+            persist,
+            cdp_url,
+            include_diagnostics,
             json,
         } => {
             let client = DaemonClient::connect_or_spawn(DaemonLaunchOptions {
+                profile,
                 allow_loopback,
                 safe_mode,
                 headed,
+                persist,
+                cdp_url,
                 ..DaemonLaunchOptions::default()
             })
             .await?;
@@ -187,6 +308,7 @@ async fn main() -> anyhow::Result<()> {
                     delta: true,
                     cache: true,
                     include_raw_headers: false,
+                    include_diagnostics,
                 })
                 .await?;
             if json {
@@ -204,6 +326,94 @@ async fn main() -> anyhow::Result<()> {
                     }
                 }
             }
+        }
+        Commands::Profile { action } => match action {
+            ProfileCommands::List { state_dir, json } => {
+                profile_cmd::cmd_list(&state_dir.unwrap_or_else(default_state_dir), json)?;
+            }
+            ProfileCommands::Create {
+                name,
+                description,
+                safe_mode,
+                allow_hosts,
+                deny_hosts,
+                state_dir,
+            } => {
+                profile_cmd::cmd_create(
+                    &state_dir.unwrap_or_else(default_state_dir),
+                    &name,
+                    description,
+                    safe_mode,
+                    allow_hosts,
+                    deny_hosts,
+                )?;
+            }
+            ProfileCommands::Login {
+                name,
+                url,
+                state_dir,
+            } => {
+                profile_cmd::cmd_login(&state_dir.unwrap_or_else(default_state_dir), &name, &url)
+                    .await?;
+            }
+            ProfileCommands::ExportState {
+                name,
+                out,
+                state_dir,
+            } => {
+                profile_cmd::cmd_export_state(
+                    &state_dir.unwrap_or_else(default_state_dir),
+                    &name,
+                    &out,
+                )
+                .await?;
+            }
+            ProfileCommands::ImportState {
+                name,
+                input,
+                state_dir,
+            } => {
+                profile_cmd::cmd_import_state(
+                    &state_dir.unwrap_or_else(default_state_dir),
+                    &name,
+                    &input,
+                )
+                .await?;
+            }
+            ProfileCommands::Delete {
+                name,
+                yes,
+                state_dir,
+            } => {
+                profile_cmd::cmd_delete(&state_dir.unwrap_or_else(default_state_dir), &name, yes)
+                    .await?;
+            }
+        },
+        Commands::Setup {
+            client,
+            profile,
+            persist,
+            headed,
+            no_safe_mode,
+            dry_run,
+            no_skill,
+        } => {
+            setup::cmd_setup(setup::SetupOptions {
+                client,
+                profile,
+                persist,
+                headed,
+                safe_mode: !no_safe_mode,
+                dry_run,
+                no_skill,
+            })?;
+        }
+        Commands::Doctor {
+            profile,
+            state_dir,
+            json,
+        } => {
+            setup::cmd_doctor(&state_dir.unwrap_or_else(default_state_dir), &profile, json).await?;
         }
         Commands::Demo {
             url,
@@ -237,6 +447,9 @@ async fn main() -> anyhow::Result<()> {
                     browrust_daemon::client::DaemonClient::connect_or_spawn(DaemonLaunchOptions {
                         allow_loopback: ep.allow_loopback,
                         safe_mode: ep.safe_mode,
+                        headed: ep.headed,
+                        persist: ep.persist,
+                        cdp_url: ep.cdp_url,
                         ..opts
                     })
                     .await?

@@ -152,7 +152,7 @@ def render_resource_chart(data: dict) -> str:
     bar_w = 430
     val_x = 760
     delta_x = 994
-    out.append(f'<text x="{bar_x}" y="176" fill="{ORANGE_SOFT}" font-family="{FONT}" font-size="12.5" font-weight="600">browrust 0.1.0</text>')
+    out.append(f'<text x="{bar_x}" y="176" fill="{ORANGE_SOFT}" font-family="{FONT}" font-size="12.5" font-weight="600">browrust 0.2.0</text>')
     out.append(f'<text x="{bar_x + bar_w}" y="176" text-anchor="end" fill="{MUTED}" font-family="{FONT}" font-size="12.5">@playwright/mcp {esc(pw["version"])} (100% baseline)</text>')
     out.append(f'<text x="{delta_x}" y="176" text-anchor="end" fill="{MUTED}" font-family="{FONT}" font-size="12.5">Delta</text>')
     out.append(f'<line x1="46" y1="186" x2="{w - 46}" y2="186" stroke="{BORDER}" stroke-width="1"/>')
@@ -353,7 +353,7 @@ def render_security_scorecard() -> str:
     by = 540
     out.append(f'<line x1="46" y1="{by - 12}" x2="{w - 46}" y2="{by - 12}" stroke="{BORDER}" stroke-width="1"/>')
     badges = [
-        ("25 / 25", "Unit + Adversarial + E2E tests", EMERALD),
+        ("32 / 32", "Unit + Adversarial + E2E tests", EMERALD),
         ("0", "Clippy warnings (-D warnings)", TEXT),
         ("0", "SonarQube secrets found", EMERALD),
         ("0", "Unsafe Rust blocks", ORANGE),
@@ -364,6 +364,77 @@ def render_security_scorecard() -> str:
         out.append(f'<text x="{bx:.0f}" y="{by + 24}" fill="{col}" font-family="{FONT}" font-size="26" font-weight="800">{esc(num)}</text>')
         out.append(f'<text x="{bx:.0f}" y="{by + 46}" fill="{MUTED}" font-family="{FONT}" font-size="12">{esc(sub)}</text>')
 
+    out.append("</svg>\n")
+    return "\n".join(out)
+
+
+def render_competitor_matrix() -> str:
+    w, h = 1040, 620
+    out = [svg_header(w, h, "browrust v0.2.0 Competitive Landscape Matrix")]
+
+    out.append(f'<text x="46" y="48" fill="{MUTED}" font-family="{FONT}" font-size="13.5">Feature &amp; architecture comparison · AI-agent native browser engines (2026 ecosystem)</text>')
+    out.append(f'<text x="46" y="102" fill="{TEXT}" font-family="{FONT}" font-size="38" font-weight="800" letter-spacing="-0.9">Why <tspan fill="{ORANGE}">browrust v0.2.0</tspan> stands out</text>')
+    out.append(f'<text x="46" y="130" fill="{MUTED}" font-family="{FONT}" font-size="14.5">The only pure-Rust engine combining 3-tier HTTP→SSR→CDP routing, persistent profiles, 2 frozen MCP tools, and BugHunter-grade hardening.</text>')
+
+    cols = [
+        ("CAPABILITY", 46, "start", MUTED),
+        ("browrust", 358, "middle", ORANGE_SOFT),
+        ("agent-browser", 476, "middle", MUTED),
+        ("Playwright", 594, "middle", MUTED),
+        ("DevTools MCP", 712, "middle", MUTED),
+        ("PinchTab", 826, "middle", MUTED),
+        ("Lightpanda", 936, "middle", MUTED),
+    ]
+    hdr_y = 172
+    # Highlight browrust column
+    out.append(f'<rect x="304" y="{hdr_y - 24}" width="108" height="398" rx="10" fill="{ORANGE_GLOW}" stroke="rgba(249,115,22,0.38)" stroke-width="1"/>')
+    for lbl, cx, anchor, col in cols:
+        weight = "800" if lbl == "browrust" else "600"
+        out.append(f'<text x="{cx}" y="{hdr_y}" text-anchor="{anchor}" fill="{col}" font-family="{FONT}" font-size="12" font-weight="{weight}">{esc(lbl)}</text>')
+    out.append(f'<line x1="46" y1="{hdr_y + 12}" x2="{w - 46}" y2="{hdr_y + 12}" stroke="{BORDER}" stroke-width="1"/>')
+
+    # status codes: "yes" (green check), "part" (amber partial), "no" (slate dash), or custom text
+    rows = [
+        ("Core language", "Rust", "Rust/TS", "Node.js", "Node.js", "Go", "Zig"),
+        ("3-tier HTTP→SSR→CDP", "yes", "no", "no", "no", "no", "no"),
+        ("Frozen 2-tool MCP", "yes", "no", "25 tools", "26+ tools", "part", "part"),
+        ("Persistent profiles / cookies", "yes", "yes", "part", "attach", "yes", "no"),
+        ("One-command profile login", "yes", "part", "no", "no", "no", "no"),
+        ("SSRF / DNS rebind guard", "yes", "no", "no", "no", "no", "no"),
+        ("Prompt-injection &amp; secret scrub", "yes", "no", "no", "no", "no", "no"),
+        ("Safe-mode clicks + uploads", "yes", "no", "no", "no", "no", "no"),
+        ("Multimodal PNG + diagnostics", "yes", "yes", "yes", "yes", "part", "no"),
+        ("1-link AI setup + doctor", "yes", "part", "no", "no", "no", "no"),
+    ]
+
+    def draw_cell(cx, cy, val, is_br=False):
+        if val == "yes":
+            col = EMERALD
+            bg = EMERALD_BG
+            out.append(f'<rect x="{cx - 24}" y="{cy - 11}" width="48" height="20" rx="10" fill="{bg}"/>')
+            out.append(f'<text x="{cx}" y="{cy + 3}" text-anchor="middle" fill="{col}" font-family="{MONO}" font-size="11" font-weight="700">✓</text>')
+        elif val == "part":
+            out.append(f'<rect x="{cx - 28}" y="{cy - 11}" width="56" height="20" rx="10" fill="{AMBER_BG}"/>')
+            out.append(f'<text x="{cx}" y="{cy + 3}" text-anchor="middle" fill="{AMBER}" font-family="{MONO}" font-size="10" font-weight="700">~</text>')
+        elif val == "no":
+            out.append(f'<text x="{cx}" y="{cy + 3}" text-anchor="middle" fill="{DIM}" font-family="{MONO}" font-size="12">—</text>')
+        else:
+            tcol = ORANGE_SOFT if is_br else MUTED
+            wt = "700" if is_br else "500"
+            out.append(f'<text x="{cx}" y="{cy + 3}" text-anchor="middle" fill="{tcol}" font-family="{MONO}" font-size="10.5" font-weight="{wt}">{esc(val)}</text>')
+
+    y = 208
+    for idx, row in enumerate(rows):
+        label, vals = row[0], row[1:]
+        if idx % 2 == 1:
+            out.append(f'<line x1="46" y1="{y + 16}" x2="{w - 46}" y2="{y + 16}" stroke="{GRID}" stroke-width="1"/>')
+        out.append(f'<text x="46" y="{y + 3}" fill="{TEXT}" font-family="{FONT}" font-size="13" font-weight="600">{label}</text>')
+        for ci, val in enumerate(vals):
+            cx = cols[ci + 1][1]
+            draw_cell(cx, y, val, is_br=(ci == 0))
+        y += 35
+
+    out.append(f'<text x="46" y="{h - 24}" fill="{DIM}" font-family="{FONT}" font-size="11">Legend: ✓ built-in default · ~ partial / flag-only · — not provided natively · Snapshot of public open-source capabilities as of 2026.</text>')
     out.append("</svg>\n")
     return "\n".join(out)
 
@@ -396,7 +467,7 @@ def render_architecture_diagram() -> str:
     # Column 1: MCP clients
     out.append(f'<text x="46" y="152" fill="{DIM}" font-family="{MONO}" font-size="11" font-weight="700">AI AGENT CLIENTS</text>')
     box(46, 166, 190, 74, "browrust mcp #1", ["Frozen 2-tool schema", "browse · interact"], stroke=BORDER)
-    box(46, 256, 190, 74, "browrust mcp #2", ["1.6 MB private idle RAM", "16 ms cold startup"], stroke=BORDER)
+    box(46, 256, 190, 74, "browrust mcp #2", ["1.6 MB private idle RAM", "11.6 ms cold startup"], stroke=BORDER)
     box(46, 346, 190, 74, "browrust mcp #3", ["JSON-RPC 2.0 over stdio", "Auto-spawns daemon"], stroke=BORDER)
 
     # Outer container for Shared Daemon
@@ -413,7 +484,7 @@ def render_architecture_diagram() -> str:
 
     # Column 3: Shared Chrome
     out.append(f'<text x="812" y="152" fill="{DIM}" font-family="{MONO}" font-size="11" font-weight="700">1 SHARED CHROME</text>')
-    box(812, 166, 184, 286, "Headless Chrome", ["Single shared process", "Isolated BrowserContext", "per session_id:", "", "• ctx-session-a", "• ctx-session-b", "• ctx-session-c", "", "Max 4 idle contexts", "Fonts/images blocked", "Sandbox enabled"], stroke="rgba(56,189,248,0.45)", badge="CHROME 159", badge_color=BLUE)
+    box(812, 166, 184, 286, "Shared Chrome", ["Persistent profiles", "/ cookies & logins", "", "or incognito: isolated", "BrowserContext:", "• ctx-session-a", "• ctx-session-b", "", "Multi-tab · Screenshots", "Dialog & diag capture", "Sandbox enabled"], stroke="rgba(56,189,248,0.45)", badge="CHROME 159", badge_color=BLUE)
 
     # Arrows
     arrow(236, 203, 298, 224, ORANGE_SOFT)
@@ -441,6 +512,7 @@ def main() -> None:
         "bench-traps-and-efficiency.svg": render_traps_chart(data),
         "security-scorecard.svg": render_security_scorecard(),
         "architecture-diagram.svg": render_architecture_diagram(),
+        "competitor-comparison.svg": render_competitor_matrix(),
     }
     for filename, svg_content in charts.items():
         target = ASSETS_DIR / filename

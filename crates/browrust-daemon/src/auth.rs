@@ -15,6 +15,10 @@ pub struct DaemonEndpoint {
     pub safe_mode: bool,
     #[serde(default)]
     pub headed: bool,
+    #[serde(default)]
+    pub persist: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cdp_url: Option<String>,
 }
 
 /// Returns the user-private state directory for storing `daemon.json`.

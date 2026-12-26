@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -27,7 +27,11 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Clippy lints
         run: cargo clippy --workspace --all-targets -- -D warnings
-      - name: Run tests
+      - name: Run unit tests
         run: cargo test --workspace --lib
+      - name: Run adversarial security tests
+        env:
+          BROWRUST_CHROME_NO_SANDBOX: "1"
+        run: cargo test --test security_adversarial
       - name: Build release binary
         run: cargo build --release --bin browrust

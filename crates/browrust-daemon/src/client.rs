@@ -22,6 +22,8 @@ pub struct DaemonLaunchOptions {
     pub allow_private: bool,
     pub safe_mode: bool,
     pub headed: bool,
+    pub persist: bool,
+    pub cdp_url: Option<String>,
     pub allow_hosts: Vec<String>,
     pub deny_hosts: Vec<String>,
 }
@@ -35,6 +37,8 @@ impl Default for DaemonLaunchOptions {
             allow_private: false,
             safe_mode: false,
             headed: false,
+            persist: false,
+            cdp_url: None,
             allow_hosts: Vec::new(),
             deny_hosts: Vec::new(),
         }
@@ -56,6 +60,8 @@ impl DaemonClient {
             if ep.allow_loopback == options.allow_loopback
                 && ep.safe_mode == options.safe_mode
                 && ep.headed == options.headed
+                && ep.persist == options.persist
+                && ep.cdp_url == options.cdp_url
                 && ping_endpoint(&ep).await.is_ok()
             {
                 return Ok(Self {
@@ -223,6 +229,12 @@ fn spawn_daemon(options: &DaemonLaunchOptions) -> Result<()> {
     }
     if options.headed {
         cmd.arg("--headed");
+    }
+    if options.persist {
+        cmd.arg("--persist");
+    }
+    if let Some(ref cdp_url) = options.cdp_url {
+        cmd.arg("--cdp-url").arg(cdp_url);
     }
     for h in &options.allow_hosts {
         cmd.arg("--allow-host").arg(h);
